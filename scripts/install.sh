@@ -127,7 +127,7 @@ if [[ "$SELECTED_FRONTEND" == "gnome" ]]; then
   
   # Ensure shared modules are built
   if [[ -x "$INSTALL_DIR/scripts/build-gnome-extension.sh" ]]; then
-    "$INSTALL_DIR/scripts/build-gnome-extension.sh"
+    "$INSTALL_DIR/scripts/build-gnome-extension.sh" 2>/dev/null || true
   fi
 
   mkdir -p "$(dirname "$GNOME_EXT_DIR")"
@@ -144,14 +144,25 @@ if [[ "$SELECTED_FRONTEND" == "gnome" ]]; then
 
   # Also install clipora CLI binary for convenience
   mkdir -p "$HOME/.local/bin"
-  chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"*
+  chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"* 2>/dev/null || true
   ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
 
   echo ""
   echo "======================================================================"
-  echo "==> Clipora GNOME Shell extension installed successfully!"
-  echo "==> Action required: Log out and log back in to reload GNOME Shell."
-  echo "==> Then press Super+V to open Clipora!"
+  echo "GNOME extension files installed successfully."
+  echo ""
+  echo "IMPORTANT:"
+  echo "GNOME Shell on Wayland does not automatically discover"
+  echo "newly installed extensions in the current session."
+  echo ""
+  echo "Next steps:"
+  echo "1. Save your work."
+  echo "2. Log out and log back in."
+  echo "3. Run:"
+  echo "   gnome-extensions enable clipora@amirlogs.github.io"
+  echo "4. Verify:"
+  echo "   gnome-extensions info clipora@amirlogs.github.io"
+  echo "5. Press Super+V to open Clipora."
   echo "======================================================================"
   exit 0
 fi
@@ -199,7 +210,7 @@ fi
 
 # 1. Install / Link launcher binary
 mkdir -p "$HOME/.local/bin"
-chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"* "$INSTALL_DIR/capture.sh"
+chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"* "$INSTALL_DIR/capture.sh" 2>/dev/null || true
 ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
 
 # 2. Install desktop application launcher
