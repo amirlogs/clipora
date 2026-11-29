@@ -94,11 +94,20 @@ ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
 mkdir -p "$HOME/.local/share/applications"
 cp "$INSTALL_DIR/assets/clipora.desktop" "$HOME/.local/share/applications/clipora.desktop"
 
-# 3. Install autostart entry
+# 3. Install application icons
+if [[ -d "$INSTALL_DIR/assets/icons/hicolor" ]]; then
+  mkdir -p "$HOME/.local/share/icons"
+  cp -r "$INSTALL_DIR/assets/icons/hicolor" "$HOME/.local/share/icons/"
+  if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+  fi
+fi
+
+# 4. Install autostart entry
 mkdir -p "$HOME/.config/autostart"
 cp "$INSTALL_DIR/assets/clipora-autostart.desktop" "$HOME/.config/autostart/clipora.desktop"
 
-# 4. Optional COSMIC global shortcut (never forced)
+# 5. Optional COSMIC global shortcut (never forced)
 configure_cosmic_shortcut() {
   local cosmic_dir="$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
   local cosmic_file="$cosmic_dir/custom"

@@ -2,7 +2,7 @@
 Name=Clipora
 Comment=Clipora Clipboard Manager
 Exec=clipora toggle
-Icon=edit-paste
+Icon=clipora
 Terminal=false
 Type=Application
 Categories=Utility;

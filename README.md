@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📋 Clipora
+<img src="assets/icons/clipora.svg" alt="Clipora Logo" width="108" height="108" style="margin-bottom: 8px;" />
+
+# Clipora
 
 ### Modern, Keyboard-Driven Wayland Clipboard Manager for Linux
 
