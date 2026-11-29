@@ -11,7 +11,7 @@ Search your history, edit entries in a built-in Vim-capable editor, and OCR any 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Wayland](https://img.shields.io/badge/Wayland-Linux-purple.svg)](https://wayland.freedesktop.org/)
 
-[Requirements](#compatibility--requirements) · [Installation](#installation) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
+[Requirements](#compatibility--requirements) · [Installation](#installation) · [GNOME Guide](docs/installation-gnome.md) · [Usage](#usage) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](#contributing)
 
 </div>
 
@@ -77,6 +77,12 @@ Clipora provides two frontends depending on your desktop environment:
 ---
 
 ## Installation
+
+> [!TIP]
+> **Dedicated Installation Guides:**
+> - 🐧 **[GNOME Installation Guide (Ubuntu 24.04)](docs/installation-gnome.md)**
+> - 🚀 **[Quickshell Installation Guide (COSMIC, Sway, Hyprland)](docs/installation-quickshell.md)**
+> - 📦 **[Dependencies Matrix](docs/dependencies.md)** · 🧭 **[Getting Started](docs/getting-started.md)** · 🛠️ **[Troubleshooting Guide](docs/troubleshooting.md)**
 
 ### 1. Install Dependencies
 
@@ -153,13 +159,18 @@ cd clipora
 ### 3. First Run & Activation
 
 #### On Ubuntu 24.04 / GNOME:
-1. **Log out and log back in** (GNOME Shell requires a session restart to index new extensions).
-2. If not automatically enabled, enable the extension:
+1. **Save your work.**
+2. **Log out and log back in** (GNOME Shell on Wayland only detects new extensions during session startup; running `gnome-extensions enable` before logging out will report that the extension does not exist).
+3. Enable the extension:
    ```bash
    gnome-extensions enable clipora@amirlogs.github.io
    ```
-3. Press `Super+V` to open the popup, or click the clipboard icon in the top panel.
-4. See **[docs/gnome.md](docs/gnome.md)** for details on GNOME features and preferences.
+4. Verify the extension is loaded:
+   ```bash
+   gnome-extensions info clipora@amirlogs.github.io
+   ```
+5. Press `Super+V` to open the popup, or click the clipboard icon in the top panel.
+6. See **[docs/installation-gnome.md](docs/installation-gnome.md)** and **[docs/gnome.md](docs/gnome.md)** for preferences and details.
 
 #### On COSMIC, Sway, or Hyprland:
 1. Start the background daemon:

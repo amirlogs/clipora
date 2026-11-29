@@ -22,12 +22,22 @@ You can also force GNOME extension installation on any system with:
 ```
 
 ### Activating the Extension
-1. **Log out and log back in** (or restart your session) so GNOME Shell discovers the newly installed extension.
-2. If not automatically enabled, enable it via the Extensions app or command line:
+1. **Save your work.**
+2. **Log out and log back in** (GNOME Shell on Wayland only detects new extensions during session startup; running `gnome-extensions enable` before logging out will fail).
+3. Enable the extension:
    ```bash
    gnome-extensions enable clipora@amirlogs.github.io
    ```
-3. Press <kbd>Super+V</kbd> to open the clipboard popup!
+4. Verify the extension is loaded:
+   ```bash
+   gnome-extensions info clipora@amirlogs.github.io
+   ```
+5. Press <kbd>Super+V</kbd> to open the clipboard popup!
+
+To open extension settings:
+```bash
+gnome-extensions prefs clipora@amirlogs.github.io
+```
 
 ---
 
