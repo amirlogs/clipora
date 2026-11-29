@@ -31,3 +31,11 @@ test("GNOME extension build exports valid ES modules for ClipboardHistory and Se
   assert.equal(def.general.defaultTab, "all")
   assert.equal(def.clipboard.historyLimit, 500)
 })
+
+test("GNOME extension prefs.js uses Gtk.Adjustment and imports Gtk", () => {
+  const prefsPath = path.join(__dirname, "../gnome-extension/clipora@amirlogs.github.io/prefs.js")
+  const content = fs.readFileSync(prefsPath, "utf8")
+  assert.match(content, /import\s+Gtk\s+from\s+['"]gi:\/\/Gtk['"]/, "prefs.js imports Gtk")
+  assert.match(content, /new\s+Gtk\.Adjustment/, "prefs.js uses Gtk.Adjustment")
+  assert.ok(!content.includes("Adw.Adjustment"), "prefs.js does not use non-existent Adw.Adjustment")
+})

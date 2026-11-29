@@ -1,6 +1,7 @@
 import { ExtensionPreferences, gettext as _ } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
+import Gtk from 'gi://Gtk';
 
 export default class CliporaPreferences extends ExtensionPreferences {
   fillPreferencesWindow(window) {
@@ -19,7 +20,7 @@ export default class CliporaPreferences extends ExtensionPreferences {
     page.add(group);
 
     // History limit row
-    const limitAdjustment = new Adw.Adjustment({
+    const limitAdjustment = new Gtk.Adjustment({
       lower: 10,
       upper: 1000,
       step_increment: 10,
