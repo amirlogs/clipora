@@ -3,10 +3,39 @@ set -euo pipefail
 
 REPO_SLUG="amirlogs/clipora"
 RELEASE_INSTALL_DIR="$HOME/.local/share/clipora"
+GNOME_EXT_DIR="$HOME/.local/share/gnome-shell/extensions/clipora@amirlogs.github.io"
 FROM_RELEASE=false
 WITH_SHORTCUT=false
 NO_START=false
 VERSION="latest"
+FRONTEND="auto"
+
+detect_frontend() {
+  local forced="${1:-auto}"
+  local desktop="${2:-${XDG_CURRENT_DESKTOP:-}}"
+
+  if [[ "$forced" == "gnome" ]]; then
+    echo "gnome"
+    return 0
+  fi
+  if [[ "$forced" == "quickshell" ]]; then
+    echo "quickshell"
+    return 0
+  fi
+
+  # Auto detection based on desktop environment
+  if [[ "$desktop" =~ [Gg][Nn][Oo][Mm][Ee] ]] || [[ "$desktop" =~ [Mm][Uu][Tt][Tt][Ee][Rr] ]] || [[ "$desktop" =~ [Uu][Bb][Uu][Nn][Tt][Uu] ]]; then
+    echo "gnome"
+    return 0
+  fi
+
+  echo "quickshell"
+}
+
+if [[ "${1:-}" == "--detect-frontend-only" ]]; then
+  detect_frontend "${2:-auto}" "${3:-${XDG_CURRENT_DESKTOP:-}}"
+  exit 0
+fi
 
 while (( $# > 0 )); do
   case "$1" in
@@ -14,16 +43,19 @@ while (( $# > 0 )); do
     --with-shortcut) WITH_SHORTCUT=true; shift ;;
     --no-start) NO_START=true; shift ;;
     --version) VERSION="${2:-latest}"; shift 2 ;;
+    --frontend) FRONTEND="${2:-auto}"; shift 2 ;;
+    --frontend=*) FRONTEND="${1#*=}"; shift ;;
     -h|--help)
       cat <<'EOF'
 Usage: install.sh [OPTIONS]
 
 Options:
-  --from-release    Download and install the latest GitHub release archive
-  --version <tag>   Install a specific release tag (default: latest)
-  --with-shortcut   Optionally configure Super + V in COSMIC custom shortcuts
-  --no-start        Do not start/restart the background daemon after install
-  -h, --help        Show this help message
+  --frontend <auto|quickshell|gnome>  Select frontend (default: auto)
+  --from-release                      Download and install latest GitHub release archive
+  --version <tag>                     Install a specific release tag (default: latest)
+  --with-shortcut                     Optionally configure Super + V in COSMIC shortcuts
+  --no-start                          Do not start daemon after install (quickshell only)
+  -h, --help                          Show this help message
 EOF
       exit 0
       ;;
@@ -34,50 +66,9 @@ EOF
   esac
 done
 
+SELECTED_FRONTEND="$(detect_frontend "$FRONTEND" "${XDG_CURRENT_DESKTOP:-}")"
 CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Wayland}"
-echo "==> Installing Clipora for $CURRENT_DESKTOP..."
-
-# Verify Wayland environment
-if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
-  echo "Warning: WAYLAND_DISPLAY is not set. Clipora is built for Wayland compositors." >&2
-fi
-
-if [[ "$CURRENT_DESKTOP" =~ GNOME|Mutter ]]; then
-  echo "Notice: GNOME / Mutter does not support the wlr-layer-shell protocol by default." >&2
-  echo "        Clipora requires a layer-shell extension (such as gnome-shell-extension-wlr-layer-shell) on GNOME." >&2
-fi
-
-# Check required dependencies
-MISSING_REQ=()
-if ! command -v quickshell >/dev/null 2>&1; then
-  MISSING_REQ+=("quickshell  (Wayland UI runtime - https://quickshell.outfoxxed.me/)")
-fi
-if ! command -v wl-paste >/dev/null 2>&1 || ! command -v wl-copy >/dev/null 2>&1; then
-  MISSING_REQ+=("wl-clipboard (Wayland clipboard utilities: wl-paste, wl-copy)")
-fi
-if ! command -v jq >/dev/null 2>&1; then
-  MISSING_REQ+=("jq           (Command-line JSON processor)")
-fi
-
-if (( ${#MISSING_REQ[@]} > 0 )); then
-  echo "" >&2
-  echo "Error: Missing required dependencies:" >&2
-  for dep in "${MISSING_REQ[@]}"; do
-    echo "  - $dep" >&2
-  done
-  echo "" >&2
-  echo "Please install the missing tools using your system package manager and re-run install.sh." >&2
-  echo "See README.md for distro-specific installation commands." >&2
-  exit 1
-fi
-
-# Inform about optional dependencies
-if ! command -v wtype >/dev/null 2>&1; then
-  echo "Notice: 'wtype' is not installed. Direct auto-pasting on Enter will be disabled (copying to clipboard works; paste with Ctrl+V)." >&2
-fi
-if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
-  echo "Notice: 'tesseract', 'grim', or 'slurp' not installed. Screen-region OCR will be unavailable until installed." >&2
-fi
+echo "==> Installing Clipora for $CURRENT_DESKTOP (Frontend: $SELECTED_FRONTEND)..."
 
 # Detect whether we are running from an existing local checkout
 SCRIPT_SOURCE="${BASH_SOURCE[0]:-}"
@@ -126,6 +117,84 @@ if [[ "$FROM_RELEASE" == "true" || -z "$LOCAL_REPO_DIR" ]]; then
   INSTALL_DIR="$RELEASE_INSTALL_DIR"
 else
   INSTALL_DIR="$LOCAL_REPO_DIR"
+fi
+
+# ==============================================================================
+# GNOME Shell Extension Installation Path
+# ==============================================================================
+if [[ "$SELECTED_FRONTEND" == "gnome" ]]; then
+  echo "==> Setting up Clipora GNOME Shell extension..."
+  
+  # Ensure shared modules are built
+  if [[ -x "$INSTALL_DIR/scripts/build-gnome-extension.sh" ]]; then
+    "$INSTALL_DIR/scripts/build-gnome-extension.sh"
+  fi
+
+  mkdir -p "$(dirname "$GNOME_EXT_DIR")"
+  rm -rf "$GNOME_EXT_DIR"
+  cp -r "$INSTALL_DIR/gnome-extension/clipora@amirlogs.github.io" "$GNOME_EXT_DIR"
+
+  if command -v glib-compile-schemas >/dev/null 2>&1; then
+    glib-compile-schemas "$GNOME_EXT_DIR/schemas" 2>/dev/null || true
+  fi
+
+  if command -v gnome-extensions >/dev/null 2>&1; then
+    gnome-extensions enable clipora@amirlogs.github.io 2>/dev/null || true
+  fi
+
+  # Also install clipora CLI binary for convenience
+  mkdir -p "$HOME/.local/bin"
+  chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"*
+  ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
+
+  echo ""
+  echo "======================================================================"
+  echo "==> Clipora GNOME Shell extension installed successfully!"
+  echo "==> Action required: Log out and log back in to reload GNOME Shell."
+  echo "==> Then press Super+V to open Clipora!"
+  echo "======================================================================"
+  exit 0
+fi
+
+# ==============================================================================
+# Quickshell Wayland Installation Path (COSMIC / Sway / Hyprland / KDE)
+# ==============================================================================
+
+# Verify Wayland environment
+if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+  echo "Warning: WAYLAND_DISPLAY is not set. Clipora Quickshell UI requires an active Wayland compositor." >&2
+fi
+
+# Check required dependencies for Quickshell
+MISSING_REQ=()
+if ! command -v quickshell >/dev/null 2>&1; then
+  MISSING_REQ+=("quickshell  (quickshell is not packaged for Ubuntu 24.04; use GNOME mode, a newer Ubuntu, or another supported distro)")
+fi
+if ! command -v wl-paste >/dev/null 2>&1 || ! command -v wl-copy >/dev/null 2>&1; then
+  MISSING_REQ+=("wl-clipboard (Wayland clipboard utilities: wl-paste, wl-copy)")
+fi
+if ! command -v jq >/dev/null 2>&1; then
+  MISSING_REQ+=("jq           (Command-line JSON processor)")
+fi
+
+if (( ${#MISSING_REQ[@]} > 0 )); then
+  echo "" >&2
+  echo "Error: Missing required dependencies:" >&2
+  for dep in "${MISSING_REQ[@]}"; do
+    echo "  - $dep" >&2
+  done
+  echo "" >&2
+  echo "Please install the missing tools using your system package manager and re-run install.sh." >&2
+  echo "See README.md for distro-specific installation commands." >&2
+  exit 1
+fi
+
+# Inform about optional dependencies
+if ! command -v wtype >/dev/null 2>&1; then
+  echo "Notice: 'wtype' is not installed. Direct auto-pasting on Enter will be disabled (copying to clipboard works; paste with Ctrl+V)." >&2
+fi
+if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
+  echo "Notice: 'tesseract', 'grim', or 'slurp' not installed. Screen-region OCR will be unavailable until installed." >&2
 fi
 
 # 1. Install / Link launcher binary

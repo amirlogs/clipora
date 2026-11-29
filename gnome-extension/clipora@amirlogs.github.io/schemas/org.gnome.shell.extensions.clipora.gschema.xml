@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="clipora">
+  <schema id="org.gnome.shell.extensions.clipora" path="/org/gnome/shell/extensions/clipora/">
+    <key name="toggle-shortcut" type="as">
+      <default>['&lt;Super&gt;v']</default>
+      <summary>Global toggle shortcut</summary>
+      <description>Keybinding to toggle the Clipora clipboard overlay popup</description>
+    </key>
+    <key name="history-limit" type="i">
+      <default>100</default>
+      <summary>Maximum history entries</summary>
+      <description>Maximum unpinned entries to retain in clipboard history</description>
+    </key>
+    <key name="auto-paste" type="b">
+      <default>false</default>
+      <summary>Paste automatically on Enter</summary>
+      <description>Simulate paste keystrokes immediately upon selecting an entry</description>
+    </key>
+    <key name="close-on-copy" type="b">
+      <default>true</default>
+      <summary>Close after selecting</summary>
+      <description>Dismiss the popup immediately when copying an entry</description>
+    </key>
+  </schema>
+</schemalist>
