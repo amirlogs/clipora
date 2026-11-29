@@ -1,5 +1,5 @@
 Name:           clipora
-Version:        1.0.0
+Version:        0.1.0
 Release:        1%{?dist}
 Summary:        Modern, keyboard-driven Wayland clipboard manager for Linux
 
@@ -50,5 +50,5 @@ node --test tests/*.test.js
 %{_datadir}/icons/hicolor/*/apps/clipora.*
 
 %changelog
-* Sun Nov 29 2026 Amir Ali <amirlogs@github> - 1.0.0-1
+* Sun Nov 29 2026 Amir Ali <amirlogs@github> - 0.1.0-1
 - Initial Clipora release with All/Pinned tabs, two-pane editor, Vim engine, and silent OCR.

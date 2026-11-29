@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "clipora",
   "name": "Clipora",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "author": "Amir Ali",
   "description": "A Wayland clipboard manager to view, edit, and paste history",
   "kinds": [

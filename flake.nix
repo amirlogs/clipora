@@ -13,7 +13,7 @@
       in {
         packages.default = pkgs.stdenv.mkDerivation rec {
           pname = "clipora";
-          version = "1.0.0";
+          version = "0.1.0";
           src = ./.;
 
           nativeBuildInputs = [ pkgs.nodejs ];

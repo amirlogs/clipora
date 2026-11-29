@@ -1,6 +1,6 @@
 # Maintainer: Amir Ali <amirlogs@github>
 pkgname=clipora-git
-pkgver=1.0.0.r0
+pkgver=0.1.0.r0
 pkgrel=1
 pkgdesc="Modern, keyboard-driven Wayland clipboard manager with live editor, Vim motions, and silent OCR"
 arch=('any')
@@ -28,7 +28,7 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "$srcdir/clipora"
-    printf "1.0.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+    printf "0.1.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 check() {
