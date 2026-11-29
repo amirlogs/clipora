@@ -92,15 +92,6 @@ Item {
   property var keybindings: Keybindings.defaultConfig()
   property string keybindingsPath: Quickshell.env("HOME") + "/.config/clipora/keybindings.json"
   property string shortcutsSyncScript: pluginPath + "/bin/clipora-shortcuts"
-  property bool useFloatingWindow: {
-    var mode = Quickshell.env("CLIPORA_WINDOW_MODE") || ""
-    if (mode === "floating") return true
-    if (mode === "overlay") return false
-    var desktop = (Quickshell.env("XDG_CURRENT_DESKTOP") || "").toLowerCase()
-    if (desktop.indexOf("gnome") >= 0 || desktop.indexOf("mutter") >= 0) return true
-    if (!Quickshell.env("WAYLAND_DISPLAY")) return true
-    return false
-  }
   readonly property var qtKeyCodes: ({
     Key_Tab: Qt.Key_Tab,
     Key_Backtab: Qt.Key_Backtab,
@@ -1383,7 +1374,7 @@ Item {
 
   OverlayWindow {
     id: panel
-    shown: root.opened && !root.useFloatingWindow
+    shown: root.opened
     WlrLayershell.namespace: "clipora"
 
     Rectangle {
@@ -1396,44 +1387,15 @@ Item {
       onClicked: root.close()
     }
 
-    Item {
-      id: overlayCardContainer
-      anchors.fill: parent
-    }
-  }
-
-  FloatingWindow {
-    id: floatingPanel
-    visible: root.opened && root.useFloatingWindow
-    title: "Clipora"
-    color: "transparent"
-    implicitWidth: root.cardWidth
-    implicitHeight: root.cardHeight
-
-    onVisibleChanged: {
-      if (visible) {
-        Qt.callLater(function() { keyCatcher.forceActiveFocus() })
-      } else if (root.opened && root.useFloatingWindow) {
-        root.close()
-      }
-    }
-
-    Item {
-      id: floatingCardContainer
-      anchors.fill: parent
-    }
-  }
-
-  BorderSurface {
-    id: card
-    parent: root.useFloatingWindow ? floatingCardContainer : overlayCardContainer
-    width: root.cardWidth
-    height: root.cardHeight
-    radius: root.cornerRadius
-    anchors.centerIn: parent
-    color: Util.alpha(root.background, root.settings.appearance.backgroundOpacity)
-    borderSpec: root.borderSpec
-    padding: root.contentMargin
+    BorderSurface {
+      id: card
+      width: root.cardWidth
+      height: root.cardHeight
+      radius: root.cornerRadius
+      anchors.centerIn: parent
+      color: Util.alpha(root.background, root.settings.appearance.backgroundOpacity)
+      borderSpec: root.borderSpec
+      padding: root.contentMargin
 
       MouseArea { anchors.fill: parent; onClicked: {} }
 
