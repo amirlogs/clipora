@@ -260,6 +260,20 @@ test("highlightText escapes HTML and highlights matched query safely", () => {
   assert.equal(out.includes('<b><font color="#abcdef">foo</font></b>'), true)
 })
 
+test("countOlderThanHours counts only unpinned entries older than cutoff", () => {
+  const base = NOW
+  const h = [
+    { id: "e1", type: "text", text: "fresh", pinned: false, lastUsedAt: new Date(base - 2 * 3600 * 1000).toISOString() },
+    { id: "e2", type: "text", text: "old-unpinned", pinned: false, lastUsedAt: new Date(base - 25 * 3600 * 1000).toISOString() },
+    { id: "e3", type: "text", text: "ancient-unpinned", pinned: false, lastUsedAt: new Date(base - 200 * 3600 * 1000).toISOString() },
+    { id: "e4", type: "text", text: "old-pinned", pinned: true, lastUsedAt: new Date(base - 300 * 3600 * 1000).toISOString() }
+  ]
+  assert.equal(H.countOlderThanHours(h, 24, base), 2)
+  assert.equal(H.countOlderThanHours(h, 168, base), 1)
+  assert.equal(H.countOlderThanHours(h, 720, base), 0)
+  assert.equal(H.countOlderThanHours(h, 0, base), 0)
+})
+
 test("the bundled English catalog defines every key the UI looks up", () => {
   const catalog = require("../i18n/en.json")
   const keys = [

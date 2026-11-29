@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Clipboard
-Comment=COSMIC Clipboard Manager
-Exec=omarchy-clipboard toggle
+Name=Clipora
+Comment=Clipora Clipboard Manager
+Exec=clipora toggle
 Icon=edit-paste
 Terminal=false
 Type=Application

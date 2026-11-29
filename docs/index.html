@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Omarchy Clipboard for COSMIC Desktop</title>
+  <title>Clipora — Wayland Clipboard Manager for COSMIC Desktop</title>
   <style>
     :root {
       --bg: #0f1117;
@@ -154,35 +154,35 @@
 <body>
   <main class="container">
     <span class="badge">Wayland · COSMIC Desktop · Quickshell</span>
-    <h1>Omarchy Clipboard for COSMIC</h1>
+    <h1>Clipora</h1>
     <p class="subtitle">
-      A native Wayland clipboard manager with frosted two-pane UI, inline text/Vim editor,
+      A native Wayland clipboard manager for COSMIC Desktop with frosted two-pane UI, inline text/Vim editor,
       image previews, and local screen-region OCR.
     </p>
 
     <div class="actions">
-      <a class="btn btn-primary" href="https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest/download/cosmic-omarchy-clipboard.tar.gz">
+      <a class="btn btn-primary" href="https://github.com/amirlogs/clipora/releases/latest/download/clipora.tar.gz">
         Download Latest Release (.tar.gz)
       </a>
-      <a class="btn btn-secondary" href="https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest">
+      <a class="btn btn-secondary" href="https://github.com/amirlogs/clipora/releases/latest">
         Release Notes &amp; Checksums
       </a>
-      <a class="btn btn-secondary" href="https://github.com/amirlogs/cosmic-omarchy-clipboard">
+      <a class="btn btn-secondary" href="https://github.com/amirlogs/clipora">
         GitHub Repo
       </a>
     </div>
 
     <section class="card">
       <h2>Quick Install via curl (No git clone required)</h2>
-      <p>Downloads the latest GitHub release into <code>~/.local/share/cosmic-omarchy-clipboard</code>, links <code>omarchy-clipboard</code>, and starts the daemon without overwriting your shortcuts:</p>
+      <p>Downloads the latest GitHub release into <code>~/.local/share/clipora</code>, links <code>clipora</code>, and starts the daemon without overwriting your shortcuts:</p>
       <div class="code-wrap">
         <button class="copy-btn" onclick="copyCode('curl-cmd', this)">Copy</button>
-        <pre id="curl-cmd">curl -fsSL https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest/download/install.sh | bash</pre>
+        <pre id="curl-cmd">curl -fsSL https://github.com/amirlogs/clipora/releases/latest/download/install.sh | bash</pre>
       </div>
       <p>Want the optional <code>Super + V</code> COSMIC shortcut configured automatically? Pass <code>--with-shortcut</code>:</p>
       <div class="code-wrap">
         <button class="copy-btn" onclick="copyCode('curl-sc', this)">Copy</button>
-        <pre id="curl-sc">curl -fsSL https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest/download/install.sh | bash -s -- --with-shortcut</pre>
+        <pre id="curl-sc">curl -fsSL https://github.com/amirlogs/clipora/releases/latest/download/install.sh | bash -s -- --with-shortcut</pre>
       </div>
     </section>
 
@@ -225,8 +225,8 @@ sudo apt install -y wl-clipboard wtype jq libjson-pp-perl tesseract-ocr tesserac
     </section>
 
     <footer>
-      <a href="https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest">Latest Release</a> ·
-      <a href="https://github.com/amirlogs/cosmic-omarchy-clipboard/blob/main/README.md">Documentation</a> ·
+      <a href="https://github.com/amirlogs/clipora/releases/latest">Latest Release</a> ·
+      <a href="https://github.com/amirlogs/clipora/blob/main/README.md">Documentation</a> ·
       MIT License
     </footer>
   </main>

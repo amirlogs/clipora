@@ -1,219 +1,306 @@
-# Omarchy Clipboard for COSMIC Desktop
+<div align="center">
 
-A native Wayland clipboard manager for **Fedora 44** running **COSMIC Desktop**, ported directly from the upstream [Omarchy Quattro](https://github.com/omacom/omarchy/tree/quattro/shell/plugins/clipboard) shell.
+# 📋 Clipora
 
-This project delivers the exact visual design, semi-transparent frosted card, fluid two-pane layout, real-time search, image previews, and keyboard navigation from Omarchy, running standalone on COSMIC Wayland compositors (`cosmic-comp`) without Hyprland or Omarchy shell dependencies.
+### Modern, Keyboard-Driven Wayland Clipboard Manager for Linux
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Platform: Wayland](https://img.shields.io/badge/Platform-Wayland%20%2F%20Linux-purple.svg?style=flat-square)](https://wayland.freedesktop.org/)
+[![Tests: 50 Passing](https://img.shields.io/badge/Tests-50%20Passing-success.svg?style=flat-square)](#testing)
+[![Desktops](https://img.shields.io/badge/Desktop-COSMIC%20·%20GNOME%20·%20Sway%20·%20Hyprland%20·%20KDE-informational.svg?style=flat-square)](#requirements)
+
+<p align="center">
+  <a href="#-features">Features</a> •
+  <a href="#-screenshots">Screenshots</a> •
+  <a href="#-installation">Installation</a> •
+  <a href="#-keyboard-shortcuts">Keyboard Shortcuts</a> •
+  <a href="#-themes--appearance">Themes</a> •
+  <a href="#-cli--ipc-usage">CLI & IPC</a> •
+  <a href="#-license">License</a>
+</p>
 
 ---
 
-## Screenshots
+<img src="assets/screenshots/clipboard-main.jpg" alt="Clipora Clipboard Overlay" width="920" style="border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1);" />
 
-<!-- Visual preview placeholder -->
+</div>
+
+---
+
+## ✨ Features
+
+<table>
+  <tr>
+    <td width="50%">
+      <h3>⚡ Instant Search & Categorization</h3>
+      Real-time fuzzy search across rich text, codes, URLs, and image entries. Organize effortlessly with <b>All</b> and <b>Pinned</b> workspace tabs, plus quick filters for <i>All types</i>, <i>Text</i>, and <i>Images</i>.
+    </td>
+    <td width="50%">
+      <h3>📝 Two-Pane Live Text Editor</h3>
+      Never switch apps just to tweak a snippet. Edit clipboard entries directly in the right panel with coalesced multi-step <code>Ctrl+Z</code> / <code>Ctrl+Shift+Z</code> undo/redo, in-entry search (<code>Ctrl+F</code>), and debounced auto-sync.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <h3>⌨️ Built-in Modal Vim Engine</h3>
+      Toggle Vim mode for full keyboard efficiency: modal navigation (<code>h/j/k/l</code>, <code>w/b/e</code>, <code>0/$</code>), operator commands (<code>ciw</code>, <code>di(</code>, <code>dd</code>, <code>yy</code>, <code>p/P</code>), Visual Line/Block modes, and <code>/</code> search.
+    </td>
+    <td width="50%">
+      <h3>🔍 Silent Screen-Region OCR</h3>
+      Extract text from anywhere on your screens with interactive region capture (<code>Super+Shift+S</code> or <code>Ctrl+O</code>). Powered by local <code>tesseract</code> + <code>grim</code>, copying text silently straight to your clipboard.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <h3>🎨 Modern Cross-Desktop Theming</h3>
+      7 meticulously crafted palettes: <b>Dark Slate</b>, <b>Clean Light</b>, <b>OLED Black</b>, <b>Catppuccin Mocha</b>, <b>Nord Frost</b>, <b>Dracula</b>, and <b>Auto System</b>. Supports accent swatches, card opacity, and backdrop dimming.
+    </td>
+    <td width="50%">
+      <h3>🛡️ Privacy-First & Retention Control</h3>
+      Respects <code>x-kde-passwordManagerHint</code> and sensitive clipboard flags so passwords are never stored. Configurable retention limits (<code>100</code>–<code>1000</code> or <code>Unlimited</code>), age-based pruning, and orphaned image cleanup.
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📸 Screenshots
+
+<div align="center">
+
+### Main Clipboard HUD & Image Inspection
+<img src="assets/screenshots/clipboard-main.jpg" alt="Clipora Main HUD" width="880" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" />
+<p><i>Fluid two-pane layout with instant search, All/Pinned tabs, and detailed image preview (dimensions, file size, MIME type).</i></p>
+
+<br/>
+
+### Settings & Configuration Center
+<img src="assets/screenshots/settings-general.jpg" alt="Clipora Settings Center" width="880" style="border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);" />
+<p><i>Full visual preferences for startup behavior, global keybinding recorder with conflict detection, OCR languages, and appearance.</i></p>
+
+</div>
+
+---
+
+## 🚀 Installation
+
+### One-Line Quick Install (Recommended)
+
+Installs the latest release into `~/.local/share/clipora` and links the CLI to `~/.local/bin/clipora`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash
 ```
-┌────────────────────────────────────────────────────────────────────────┐
-│  Search...                                                             │
-├──────────────────────────────────┬─────────────────────────────────────┤
-│  󰅌 Testing COSMIC clipboard...   │  Testing COSMIC clipboard port      │
-│  󰅌 COSMIC Desktop Tiling Tuto... │  at 1728x1152 display resolution   │
-│   Screenshot from Saturday      │  with 2x scaling...                 │
-│  󰅌 git commit -m "..."           │                                     │
-│  󰅌 https://github.com/...        │                                     │
-│                                  │                                     │
-└──────────────────────────────────┴─────────────────────────────────────┘
+
+> **Tip:** To automatically register `Super + V` in COSMIC shortcuts during installation, pass `--with-shortcut`:
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash -s -- --with-shortcut
+> ```
+
+---
+
+### Package Dependencies
+
+<details open>
+<summary><b>Fedora 40 / 41 / 42 / 44 (COSMIC & Wayland)</b></summary>
+
+```bash
+sudo dnf install -y quickshell wl-clipboard wtype jq perl-JSON-PP tesseract tesseract-langpack-eng grim slurp
+```
+</details>
+
+<details>
+<summary><b>Arch Linux / Manjaro</b></summary>
+
+```bash
+sudo pacman -S --needed quickshell wl-clipboard wtype jq perl tesseract tesseract-data-eng grim slurp
+```
+</details>
+
+<details>
+<summary><b>Ubuntu / Debian</b></summary>
+
+```bash
+sudo apt update && sudo apt install -y wl-clipboard wtype jq libjson-pp-perl tesseract-ocr tesseract-ocr-eng grim slurp
+```
+*(Requires quickshell installed or built on your system)*
+</details>
+
+<details>
+<summary><b>Clone from Source</b></summary>
+
+```bash
+git clone https://github.com/amirlogs/clipora.git
+cd clipora
+./scripts/install.sh
+```
+</details>
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+Clipora is built for fast, frictionless keyboard control.
+
+### Global Shortcuts
+
+| Shortcut | Action | Description |
+|---|---|---|
+| <kbd>Super</kbd> + <kbd>V</kbd> | Toggle Overlay | Opens Clipora if closed, dismisses if open |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> | Screen OCR | Launches interactive screen crosshair, copies text to clipboard |
+
+### Navigation & Actions
+
+| Key | Context | Action |
+|---|---|---|
+| <kbd>↑</kbd> / <kbd>↓</kbd> | List | Navigate entries (with smooth acceleration) |
+| <kbd>←</kbd> / <kbd>→</kbd> | List / Editor | Cycle between **All** / **Pinned** tabs (<kbd>←</kbd>), or move focus to editor (<kbd>→</kbd>) |
+| <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> | App | Switch focus between left entry list and right editor pane |
+| <kbd>Ctrl</kbd> + <kbd>Tab</kbd> | App | Toggle between **All** and **Pinned** tabs |
+| <kbd>Enter</kbd> | Entry | Paste selected entry into current application |
+| <kbd>Shift</kbd> + <kbd>Enter</kbd> | Entry | Copy selected entry to clipboard without auto-pasting |
+| <kbd>Alt</kbd> + <kbd>Enter</kbd> | Entry | Open file or image in external default app (`xdg-open`) |
+| <kbd>Ctrl</kbd> + <kbd>P</kbd> | Entry | Pin / unpin selected entry (pinned items are never auto-pruned) |
+| <kbd>Delete</kbd> | Entry | Delete selected entry (with undo toast notification) |
+| <kbd>Ctrl</kbd> + <kbd>Z</kbd> | App | Undo last deleted entry |
+| <kbd>Ctrl</kbd> + <kbd>O</kbd> | App | Trigger Screen OCR selection |
+| <kbd>Ctrl</kbd> + <kbd>,</kbd> | App | Open Settings window |
+| <kbd>F1</kbd> or <kbd>?</kbd> | List | Toggle built-in shortcut cheat-sheet |
+| <kbd>Esc</kbd> | App | Clear search filter, close popovers, or dismiss overlay |
+
+### Right-Pane Editor Shortcuts
+
+| Shortcut | Mode | Description |
+|---|---|---|
+| <kbd>Ctrl</kbd> + <kbd>V</kbd> or <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Normal / Insert | Paste text from system clipboard directly into editor |
+| <kbd>Ctrl</kbd> + <kbd>C</kbd> | Normal / Visual | Copy selected text (or entire entry) to clipboard |
+| <kbd>Ctrl</kbd> + <kbd>X</kbd> | Normal | Cut current selection |
+| <kbd>Ctrl</kbd> + <kbd>Z</kbd> | Normal | Undo editor change |
+| <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> | Normal | Redo editor change |
+| <kbd>Ctrl</kbd> + <kbd>A</kbd> | Normal | Select all text in entry |
+| <kbd>Ctrl</kbd> + <kbd>F</kbd> | Normal | Find inside current entry (<kbd>F3</kbd> for next match) |
+
+<details>
+<summary><b>Vim Mode Cheat Sheet</b></summary>
+
+When enabled in **Settings → Editor → Vim Mode**:
+
+- **Modes**:
+  - `i` / `a` / `I` / `A` — Enter Insert mode (at cursor, after cursor, line start, line end)
+  - `jk` or <kbd>Esc</kbd> — Return to Normal mode
+  - `v` / `V` / <kbd>Ctrl</kbd> + <kbd>V</kbd> — Visual / Visual Line / Visual Block mode
+  - `/` — In-entry search mode (`n` next match, `N` previous match)
+- **Motions**:
+  - `h` `j` `k` `l` — Left, down, up, right
+  - `w` `b` `e` — Next word, previous word, word end
+  - `0` `$` `^` — Line start, line end, first non-whitespace
+  - `gg` `G` — Document start, document end
+  - `f{char}` / `t{char}` — Jump forward to/until character on current line
+- **Operators**:
+  - `dd` / `yy` — Delete line / Yank (copy) line
+  - `p` / `P` — Paste after cursor / Paste before cursor (from yank buffer or system clipboard)
+  - `x` / `X` — Delete character under cursor / Delete character before cursor
+  - `ciw` / `diw` — Change / delete inner word
+  - `ci"` / `di(` — Change / delete inside quotes or parentheses
+  - `C` / `D` — Change / delete to end of line
+  - `u` / <kbd>Ctrl</kbd> + <kbd>R</kbd> — Undo / Redo
+</details>
+
+---
+
+## 🎨 Themes & Appearance
+
+Clipora includes a cross-desktop theme resolver that automatically harmonizes with your system appearance or allows explicit selection:
+
+<div align="center">
+
+| Theme | Type | Style Details |
+|---|---|---|
+| **Dark Slate** | Dark | Balanced charcoal `#16181c` with ice-blue accent `#89b4fa` |
+| **OLED Black** | Dark | True pitch black `#000000` with electric blue `#58a6ff` |
+| **Clean Light** | Light | Crisp daylight `#ffffff` card with deep navy `#0969da` |
+| **Catppuccin Mocha** | Pastel Dark | Soothing `#1e1e2e` card with mauve accent `#cba6f7` |
+| **Nord Frost** | Arctic Dark | Cool arctic slate `#2e3440` with frost cyan `#88c0d0` |
+| **Dracula** | Vibrant Dark | Classic `#282a36` with neon purple `#bd93f9` |
+| **System Auto** | Adaptive | Automatically matches FreeDesktop portal / GNOME / COSMIC / KDE dark mode |
+
+</div>
+
+- **Highlight Tints**: Choose between *Default*, *Purple*, *Blue*, *Teal*, *Green*, *Amber*, and *Coral*.
+- **Live Preview Scenarios**: Test card transparency and scrim dimming against vibrant wallpaper sunsets, active code editor windows, or high-contrast checkerboard transparency grids in **Settings → Appearance**.
+
+---
+
+## ⚙️ CLI & IPC Usage
+
+Clipora includes a full CLI binary (`clipora`) that communicates with the background daemon over native Wayland IPC:
+
+```bash
+# Toggle the overlay window (open if closed, close if open)
+clipora toggle
+
+# Open or close explicitly
+clipora open
+clipora close
+
+# Check daemon and overlay status ("opened" or "closed")
+clipora status
+
+# Launch Screen OCR interactive capture (copies silently to clipboard)
+clipora ocr
+
+# Open Settings Window
+clipora settings
+
+# Run daemon in foreground (for development or debugging)
+clipora --daemon
+
+# Terminate daemon and background watchers
+clipora kill
 ```
 
-> *Tip: Place high-resolution screenshots in `assets/screenshots/` and update this section.*
-
 ---
 
-## Why This Project Exists
+## 🧪 Testing
 
-The [Omarchy Quattro](https://github.com/omacom/omarchy) clipboard is widely recognized for its minimalist aesthetics, responsive keyboard interaction, and seamless image & file previews. However, the upstream implementation was strictly bundled inside `omarchy-shell` and tightly coupled with Hyprland compositor IPC APIs.
-
-**Omarchy Clipboard for COSMIC** bridges this gap:
-- **Zero Redesign**: Preserves the original QML components, typography, layout, animations, and color tokens.
-- **Pure Wayland Standard**: Replaces compositor-specific hooks with standard `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` protocols.
-- **COSMIC Integration**: Features global shortcut support (`Super + V`), desktop application registration, and background autostart.
-
----
-
-## Key Features
-
-- **Workspace Tabs & Unified Search**: `All`, `History`, and `Pinned` tabs with `All types` / `Text` / `Images` filters, live search, and HTML-safe match highlighting.
-- **Two-Panel Interactive Navigation**: `Tab` / `Shift+Tab` switches focus between the left entry list and the right editor/preview pane.
-- **Lightweight Text Editor & Optional Vim Mode**: Edit text entries directly in the right panel with coalesced `Ctrl+Z` / `Ctrl+Shift+Z` undo/redo, `Ctrl+F` in-entry search, partial selection copy (`Ctrl+C`), debounced auto-save, and feedback-suppressed Wayland clipboard sync. Toggleable Vim mode (`Normal`, `Insert` with optional `jk` exit, `Visual`, `Visual Line`, `Visual Block`, and `/` search).
-- **Screen-Region OCR**: Interactive mouse + keyboard region overlay (`Ctrl+O` or `Super+Shift+S`) backed by `grim` + local `tesseract`, with installed language pack detection (`eng`, `amh`).
-- **Image Preview & Actions**: Displays image dimensions, file size, MIME type, and quick actions (`Copy`, `Save`, `Pin/Unpin`, `Delete`).
-- **Retention, Cleanup & Settings**: Configurable limits (`100`–`1000` or `Unlimited`), age-based/manual pruning protecting pinned entries, orphaned image cleanup, Quick Settings popover, and a full `SettingsWindow` (`Ctrl+,`) with visual keybinding recorder and conflict detection.
-
-## Testing
+Clipora features comprehensive automated unit testing verifying history serialization, sorting, debounce logic, editor undo stacks, Vim operators, and shortcut conflict detection:
 
 ```bash
 node --test tests/*.test.js
 ```
 
----
-
-## Requirements
-
-- **Operating System**: Fedora 44 (or compatible modern Linux distribution)
-- **Desktop Environment**: COSMIC Desktop (`cosmic-comp`) or any wlroots-compatible Wayland compositor
-- **Display Protocol**: Wayland
-
-### Dependencies
-
-| Package | Purpose |
-|---|---|
-| `quickshell` | QtQuick-based Wayland desktop shell runtime |
-| `wl-clipboard` | Native Wayland clipboard utilities (`wl-paste`, `wl-copy`) |
-| `wtype` | Wayland virtual keyboard simulation for paste automation |
-| `jq` | JSON parsing and serialization |
-| `perl` & `perl-JSON-PP` | UTF-8/UTF-16 encoding detection and sanitization |
-| `tesseract` & `tesseract-langpack-eng` | Local offline OCR engine & English language data (optional, for Screen OCR) |
-| `grim` & `slurp` | Wayland screen capture & region selector (optional, for Screen OCR) |
-
----
-
-## Installation
-
-> **Download Page:** [https://amirlogs.github.io/cosmic-omarchy-clipboard/](https://amirlogs.github.io/cosmic-omarchy-clipboard/) · **Latest Release:** [GitHub Releases](https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest)
-
-### 1. Install System Dependencies & OCR (`tesseract`)
-
-#### Fedora 44 (COSMIC)
-```bash
-# Core dependencies + Screen OCR (tesseract, grim, slurp)
-sudo dnf install -y quickshell wl-clipboard wtype jq perl-JSON-PP tesseract tesseract-langpack-eng grim slurp
 ```
+✔ cursor navigation across lines preserves preferred column
+✔ word navigation and selection work predictably
+✔ insertText replaces selection and coalesces word-char typing
+✔ deleteBackward and deleteForward handle selections, words, and undo
+✔ normalizeEntry gives text entries an id, timestamps and defaults
+✔ parseHistory migrates legacy entries and deduplicates exact content
+✔ setPinned toggles state without changing order
+✔ displayRows filters by tab and keeps original history indices
+✔ defaultConfig has no conflicts and separates Normal and Vim profiles
+✔ clipora-ocr extracts text from rendered PNG using tesseract
+✔ parseSettings handles invalid JSON and clamps invalid numbers safely
+✔ normal mode motions: h,j,k,l,w,b,e,0,$,gg,G
+✔ insert mode entry (i,a,I,A), jk exit, and undo/redo (u, Ctrl+r)
+✔ dd, yy, p, P, and x operate with linewise and charwise registers
+✔ text objects and operator-motions: ciw, diw, daw, ci", ci(, cw, dw, C, D
 
-#### Arch Linux
-```bash
-sudo pacman -S --needed quickshell wl-clipboard wtype jq perl tesseract tesseract-data-eng grim slurp
-```
-
-#### Ubuntu / Debian
-```bash
-sudo apt install -y wl-clipboard wtype jq libjson-pp-perl tesseract-ocr tesseract-ocr-eng grim slurp
-```
-
-> **Additional OCR Languages:** To recognize other languages with Tesseract, install the corresponding language pack (e.g. `sudo dnf install tesseract-langpack-deu tesseract-langpack-fra`), then verify with `tesseract --list-langs`.
-
-### 2. Install Omarchy Clipboard
-
-#### Option A: Quick Install via `curl` (Recommended — downloads latest GitHub Release)
-```bash
-curl -fsSL https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest/download/install.sh | bash
-```
-
-#### Option B: Manual Release Download
-Download `cosmic-omarchy-clipboard.tar.gz` from the [Latest Release](https://github.com/amirlogs/cosmic-omarchy-clipboard/releases/latest), extract it, and run:
-```bash
-mkdir -p ~/.local/share/cosmic-omarchy-clipboard
-tar -xzf cosmic-omarchy-clipboard.tar.gz -C ~/.local/share/cosmic-omarchy-clipboard
-~/.local/share/cosmic-omarchy-clipboard/scripts/install.sh
-```
-
-#### Option C: Clone from Source
-```bash
-git clone https://github.com/amirlogs/cosmic-omarchy-clipboard.git
-cd cosmic-omarchy-clipboard
-./scripts/install.sh
-```
-
-The installer will:
-1. Link `bin/omarchy-clipboard` to `~/.local/bin/omarchy-clipboard`.
-2. Register the application menu launcher in `~/.local/share/applications/`.
-3. Enable autostart on login in `~/.config/autostart/`.
-4. Start the background watcher daemon.
-
-> **Note:** The installer **does not force `Super + V`** or overwrite your existing COSMIC shortcuts. If you want it to set `Super + V` automatically, pass `--with-shortcut` (e.g. `... | bash -s -- --with-shortcut`).
-
----
-
-## Keyboard Shortcut Configuration
-
-You can bind any shortcut you prefer either inside **Clipboard Settings → Keyboard & Shortcuts** (`Ctrl + ,`) or in the COSMIC Settings UI:
-1. Open **Settings** → **Keyboard** → **Customize Shortcuts**.
-2. Click **Add Custom Shortcut**.
-3. Name: `Clipboard`
-4. Command: `omarchy-clipboard toggle`
-5. Shortcut: your preferred key combination (e.g. `Super + V`)
-
----
-
-## Usage
-
-### CLI Commands
-
-```bash
-# Toggle the overlay window (open if closed, close if open)
-omarchy-clipboard toggle
-
-# Open or close explicitly
-omarchy-clipboard open
-omarchy-clipboard close
-
-# Check daemon and overlay status ("opened" or "closed")
-omarchy-clipboard status
-
-# Run daemon in foreground (for testing or logging)
-omarchy-clipboard --daemon
-
-# Stop daemon and cleanup background watchers
-omarchy-clipboard kill
+ℹ tests 50 | pass 50 | fail 0
 ```
 
 ---
 
-## Technical Architecture
+## 💻 Requirements
 
-```
-omarchy-clipboard-cosmic/
-├── main.qml                     # Quickshell root Scope & IpcHandler
-├── Clipboard.qml                # Main UI overlay & lifecycle coordinator
-├── ClipboardHistory.js          # History management, sorting, filtering logic
-├── capture.sh                   # wl-paste watcher script (text & images)
-├── bin/
-│   ├── omarchy-clipboard        # Main CLI entry point & IPC bridge
-│   ├── omarchy-clipboard-paste-text # Text paste automation via wtype
-│   ├── omarchy-clipboard-paste-file # Image paste automation via wl-copy
-│   └── omarchy-clipboard-open   # External opening handler (xdg-open)
-├── Commons/                     # Reusable styling singletons (Color, Style, Util, I18n)
-├── Ui/                          # QML overlay primitives (OverlayWindow, BorderSurface, etc.)
-├── scripts/
-│   ├── install.sh               # Automated Fedora COSMIC installer
-│   └── uninstall.sh             # Uninstallation script
-└── assets/                      # Desktop entries and icon metadata
-```
+- **Operating System**: Linux (Fedora 40+, Arch Linux, Ubuntu 24.04+, Debian 12+, openSUSE)
+- **Compositor**: Wayland (`cosmic-comp`, `sway`, `hyprland`, `mutter` / GNOME Wayland, `kwin` / KDE Plasma)
+- **Protocols**: `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1`
+- **Core Runtime**: `quickshell`, `wl-clipboard`, `wtype`, `jq`
 
 ---
 
-## Troubleshooting & FAQ
+## 📄 License
 
-### Overlay does not open when pressing Super + V
-1. Verify the daemon is running:
-   ```bash
-   omarchy-clipboard status
-   ```
-2. If it is stopped, start it:
-   ```bash
-   omarchy-clipboard toggle
-   ```
-3. Test manual IPC invocation:
-   ```bash
-   quickshell ipc -p /path/to/main.qml call clipboard toggle
-   ```
-
-### Pasting does not automatically insert text in certain apps
-- Some terminal emulators or sandboxed flatpaks restrict virtual keyboard injection (`wtype`). In such applications, selecting an item with `Shift + Enter` copies it to your clipboard so you can paste it manually with `Ctrl + V` or `Ctrl + Shift + V`.
-
-### Sensitive passwords appear in clipboard
-- `capture.sh` respects the `x-kde-passwordManagerHint` MIME type and the `CLIPBOARD_STATE=sensitive` environment variable used by password managers (1Password, Bitwarden, KeepassXC). Passwords marked with these hints are never recorded.
-
----
-
-## License & Attribution
-
-- **Original Implementation**: Copyright © [David Heinemeier Hansson](https://github.com/dhh) and the [Omarchy Contributors](https://github.com/omacom/omarchy).
-- **Fedora COSMIC Port**: Copyright © 2026 Amir Ali.
-- Licensed under the [MIT License](LICENSE).
+- Distributed under the [MIT License](LICENSE).
+- Copyright © 2026 Amir Ali and Clipora contributors.

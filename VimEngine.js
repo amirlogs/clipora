@@ -373,6 +373,7 @@ function handleKey(vim, editor, event, Editor) {
   var keyName = String(event.keyName || "")
   var ch = String(event.text || "")
   var ctrl = !!event.ctrl
+  var shift = !!event.shift
   var alt = !!event.alt
 
   // Search mode ('/')
@@ -431,6 +432,11 @@ function handleKey(vim, editor, event, Editor) {
       vim.lastInsertChar = ""
       Editor.insertText(editor, "\n", false)
       result.mutated = true
+      return result
+    }
+    if (ctrl && (ch === "v" || ch === "V" || ch === "\u0016" || keyName === "v" || keyName === "V")) {
+      vim.lastInsertChar = ""
+      result.needsClipboardPaste = true
       return result
     }
     if (!ctrl && !alt && ch.length === 1 && ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127) {
@@ -671,6 +677,10 @@ function handleKey(vim, editor, event, Editor) {
     }
     return result
   }
+  if (ctrl && shift && (ch === "v" || ch === "V" || ch === "\u0016" || keyName === "v" || keyName === "V")) {
+    result.needsClipboardPaste = true
+    return result
+  }
   if (ctrl && (ch === "v" || keyName === "V")) {
     var lcB = Editor.cursorLineCol(editor.text, editor.cursor)
     vim.mode = "visual_block"
@@ -793,8 +803,12 @@ function handleKey(vim, editor, event, Editor) {
       }
       result.mutated = true
       result.commitImmediate = true
+      return result
+    } else {
+      result.needsClipboardPaste = true
+      result.pasteBefore = (ch === "P")
+      return result
     }
-    return result
   }
   if (ch === "i") { resetVimState(vim, "insert"); return result }
   if (ch === "I") { Editor.moveLineStart(editor, false); resetVimState(vim, "insert"); return result }

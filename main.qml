@@ -10,14 +10,22 @@ Scope {
   }
 
   IpcHandler {
-    target: "clipboard"
+    target: "clipora"
 
     function toggle(): string {
+      if (clipboard.settingsWindowItem.opened && clipboard.settingsWindowItem.recordingScope !== "") {
+        clipboard.settingsWindowItem.notifyExternalShortcut("global", "openClipboard")
+        return "recording-conflict"
+      }
       clipboard.toggle()
       return clipboard.opened ? "opened" : "closed"
     }
 
     function open(): string {
+      if (clipboard.settingsWindowItem.opened && clipboard.settingsWindowItem.recordingScope !== "") {
+        clipboard.settingsWindowItem.notifyExternalShortcut("global", "openClipboard")
+        return "recording-conflict"
+      }
       clipboard.open("{}")
       return "opened"
     }
@@ -46,12 +54,20 @@ Scope {
     }
 
     function startOcr(): string {
+      if (clipboard.settingsWindowItem.opened && clipboard.settingsWindowItem.recordingScope !== "") {
+        clipboard.settingsWindowItem.notifyExternalShortcut("global", "ocrExtract")
+        return "recording-conflict"
+      }
       clipboard.startOcr(false)
       return "ocr"
     }
 
     function openAndOcr(): string {
-      clipboard.startOcr(true)
+      if (clipboard.settingsWindowItem.opened && clipboard.settingsWindowItem.recordingScope !== "") {
+        clipboard.settingsWindowItem.notifyExternalShortcut("global", "clipboardAndOcr")
+        return "recording-conflict"
+      }
+      clipboard.startOcr()
       return "open-ocr"
     }
 

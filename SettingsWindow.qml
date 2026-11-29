@@ -5,6 +5,8 @@ import qs.Commons as Commons
 import qs.Ui
 import "SettingsStore.js" as SettingsStore
 import "Keybindings.js" as Keybindings
+import "ClipboardHistory.js" as ClipboardHistory
+import "ThemeDefinitions.js" as ThemeDefinitions
 
 FloatingWindow {
   id: win
@@ -14,22 +16,38 @@ FloatingWindow {
   property var keybindings: Keybindings.defaultConfig()
   property var installedOcrLangs: []
   property var externalShortcuts: []
+  property string shortcutSyncError: ""
+  property var clipboardEntries: []
+  property int historyCount: 0
+  property int pinnedCount: 0
+  property int orphanImagesCount: 0
+  property string clipboardStatusMessage: ""
+  property bool systemIsDark: true
+  property string systemAccentHex: ""
+  readonly property var previewColors: ThemeDefinitions.resolveColors(
+    win.settings.appearance,
+    win.systemIsDark,
+    win.systemAccentHex
+  )
   property string activeCategory: "general"
+  property string previewBackdrop: "wallpaper"
   property string searchQuery: ""
   property string recordingScope: ""
   property string recordingAction: ""
   property var keyConflicts: []
   property var pendingOverride: null
+  property var pendingCleanupConfirm: null
 
   signal updateSettings(var nextSettings)
   signal updateKeybindings(var nextKeybindings, var overrideCombos)
   signal resetDefaults()
   signal manualCleanup(int hours)
+  signal clearUnpinnedHistory()
   signal cleanupOrphanImages()
   signal windowClosed()
 
   visible: opened
-  title: "Clipboard Settings"
+  title: "Clipora Settings"
   implicitWidth: Math.min(900, Screen.width - 40)
   implicitHeight: Math.min(640, Screen.height - 40)
   color: Commons.Color.menu.background
@@ -42,7 +60,60 @@ FloatingWindow {
       recordingScope = ""
       recordingAction = ""
       pendingOverride = null
+      pendingCleanupConfirm = null
       windowClosed()
+    }
+  }
+
+  function countOlderThan(hours) {
+    if (!win.clipboardEntries || !Array.isArray(win.clipboardEntries)) return 0
+    return ClipboardHistory.countOlderThanHours(win.clipboardEntries, hours)
+  }
+
+  function requestCleanupConfirm(actionType, hours, count) {
+    if (count <= 0) return
+
+    var title = ""
+    var desc = ""
+    var confirmBtn = ""
+
+    if (actionType === "olderThan") {
+      var timeLabel = hours === 24 ? "24 hours" : (hours === 168 ? "7 days" : (hours === 720 ? "30 days" : (hours + " hours")))
+      var timeBadge = hours === 24 ? "24h" : (hours === 168 ? "7d" : (hours === 720 ? "30d" : (hours + "h")))
+      title = "Remove Entries Older Than " + timeBadge + "?"
+      desc = "This will permanently delete " + count + " unpinned " + (count === 1 ? "entry" : "entries") + " older than " + timeLabel + ".\n\nPinned entries are kept safe."
+      confirmBtn = "Delete " + count + " " + (count === 1 ? "Entry" : "Entries")
+    } else if (actionType === "clearUnpinned") {
+      title = "Clear All Unpinned History?"
+      desc = "This will permanently delete all " + count + " unpinned " + (count === 1 ? "entry" : "entries") + " in clipboard history.\n\nYour " + win.pinnedCount + " pinned " + (win.pinnedCount === 1 ? "entry is" : "entries are") + " kept safe."
+      confirmBtn = "Clear " + count + " " + (count === 1 ? "Entry" : "Entries")
+    } else if (actionType === "orphanImages") {
+      title = "Clean Orphan Image Cache?"
+      desc = "This will permanently delete " + count + " cached orphan image " + (count === 1 ? "file" : "files") + " not referenced by your clipboard history."
+      confirmBtn = "Clean " + count + " " + (count === 1 ? "Image" : "Images")
+    }
+
+    win.pendingCleanupConfirm = {
+      actionType: actionType,
+      hours: hours || 0,
+      count: count,
+      title: title,
+      description: desc,
+      confirmText: confirmBtn
+    }
+  }
+
+  function executePendingCleanup() {
+    if (!win.pendingCleanupConfirm) return
+    var p = win.pendingCleanupConfirm
+    win.pendingCleanupConfirm = null
+
+    if (p.actionType === "olderThan") {
+      win.manualCleanup(p.hours)
+    } else if (p.actionType === "clearUnpinned") {
+      win.clearUnpinnedHistory()
+    } else if (p.actionType === "orphanImages") {
+      win.cleanupOrphanImages()
     }
   }
 
@@ -60,7 +131,6 @@ FloatingWindow {
       "global:clipboardAndOcr": "Clipboard + OCR (Global)",
       "app:switchPanel": "Switch panel (Application)",
       "app:switchTab": "Next tab (Application)",
-      "app:tabHistory": "History tab (Application)",
       "app:tabPinned": "Pinned tab (Application)",
       "app:togglePin": "Pin / Unpin (Application)",
       "app:deleteEntry": "Delete entry (Application)",
@@ -127,6 +197,18 @@ FloatingWindow {
     }
 
     return conflicts
+  }
+
+  function notifyExternalShortcut(triggeredScope, triggeredAction) {
+    if (!win.recordingScope || !win.recordingAction) return
+    var combo = win.comboFor(triggeredScope, triggeredAction)
+    if (!combo) return
+    if (win.recordingScope === triggeredScope && win.recordingAction === triggeredAction) {
+      win.recordingScope = ""
+      win.recordingAction = ""
+      return
+    }
+    win.recordBinding(win.recordingScope, win.recordingAction, combo)
   }
 
   function recordBinding(scope, action, combo) {
@@ -206,6 +288,17 @@ FloatingWindow {
       focus: win.visible
 
       Keys.onPressed: function(event) {
+        if (win.pendingCleanupConfirm) {
+          if (event.key === Qt.Key_Escape) {
+            win.pendingCleanupConfirm = null
+            event.accepted = true
+          } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            win.executePendingCleanup()
+            event.accepted = true
+          }
+          return
+        }
+
         if (win.pendingOverride) {
           if (event.key === Qt.Key_Escape) {
             win.pendingOverride = null
@@ -468,9 +561,12 @@ FloatingWindow {
         contentHeight: contentCol.implicitHeight + Style.space(24)
         boundsBehavior: Flickable.StopAtBounds
 
-        // Scrollbar thumb
+        // Auto-hiding scrollbar thumb
         Rectangle {
-          visible: contentFlick.contentHeight > contentFlick.height
+          id: scrollbarThumb
+          readonly property bool shouldShow: (contentFlick.contentHeight > contentFlick.height) && (contentFlick.moving || flickHover.hovered)
+          visible: opacity > 0
+          opacity: shouldShow ? 0.45 : 0.0
           anchors.right: parent.right
           anchors.rightMargin: Style.space(2)
           y: Math.max(0, contentFlick.visibleArea.yPosition * contentFlick.height)
@@ -478,8 +574,12 @@ FloatingWindow {
           height: Math.max(Style.space(24), contentFlick.visibleArea.heightRatio * contentFlick.height)
           radius: Style.space(2)
           color: Commons.Color.menu.text
-          opacity: 0.3
           z: 5
+          Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
+
+        HoverHandler {
+          id: flickHover
         }
 
         Column {
@@ -517,9 +617,8 @@ FloatingWindow {
               description: "Which tab opens when the clipboard is shown."
               SSegment {
                 model: [
-                  { val: "history", label: "History" },
-                  { val: "pinned",  label: "Pinned" },
-                  { val: "all",     label: "All" }
+                  { val: "all",     label: "All" },
+                  { val: "pinned",  label: "Pinned" }
                 ]
                 currentValue: win.settings.general.defaultTab
                 onSelected: function(v) { win.mutateSetting(function(s) { s.general.defaultTab = v }) }
@@ -558,6 +657,12 @@ FloatingWindow {
                 font.pixelSize: Style.font.heading
                 font.weight: Font.DemiBold
               }
+            }
+
+            WarningBanner {
+              visible: win.shortcutSyncError.length > 0
+              width: parent.width
+              message: "COSMIC shortcut sync error: " + win.shortcutSyncError
             }
 
             WarningBanner {
@@ -630,7 +735,7 @@ FloatingWindow {
                 Repeater {
                   model: [
                     { scope: "app", action: "switchPanel",   label: "Switch panel",        description: "Move focus between the list and editor." },
-                    { scope: "app", action: "switchTab",     label: "Next tab",             description: "Cycle through History / Pinned / All." },
+                    { scope: "app", action: "switchTab",     label: "Switch tab",           description: "Toggle between All and Pinned tabs." },
                     { scope: "app", action: "togglePin",     label: "Pin / Unpin",          description: "Toggle the pin state of the selected entry." },
                     { scope: "app", action: "deleteEntry",   label: "Delete entry",         description: "Remove the selected entry from history." },
                     { scope: "app", action: "undoDelete",    label: "Undo delete",          description: "Restore the last deleted entry." },
@@ -893,11 +998,20 @@ FloatingWindow {
               height: Style.space(36)
               Text {
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
                 text: "Clipboard & Retention"
                 color: Commons.Color.menu.selectedText
                 font.family: Style.font.menuFamily
                 font.pixelSize: Style.font.heading
                 font.weight: Font.DemiBold
+              }
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right
+                text: win.historyCount + " unpinned · " + win.pinnedCount + " pinned"
+                color: Util.alpha(Commons.Color.menu.text, 0.55)
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
               }
             }
 
@@ -908,7 +1022,7 @@ FloatingWindow {
               label: "Maximum entries"
               description: "Pinned entries are not counted towards this limit."
               SDropdown {
-                width: Style.space(130)
+                width: Style.space(150)
                 model: [
                   { val: 100,  label: "100 entries" },
                   { val: 250,  label: "250 entries" },
@@ -928,7 +1042,7 @@ FloatingWindow {
               label: "Remove entries older than"
               description: "Pinned entries are always protected from automatic cleanup."
               SDropdown {
-                width: Style.space(130)
+                width: Style.space(150)
                 model: [
                   { val: 0,    label: "Never" },
                   { val: 24,   label: "24 hours" },
@@ -945,74 +1059,161 @@ FloatingWindow {
 
             WarningBanner {
               width: parent.width
-              message: "These actions permanently remove clipboard history. Pinned entries are not affected."
+              message: "These actions permanently remove clipboard data. Pinned entries are always preserved."
             }
 
             Item { width: 1; height: Style.space(8) }
 
-            // Cleanup action buttons — text-style destructive buttons
-            Flow {
+            // Grouped card container (COSMIC Settings style)
+            Rectangle {
               width: parent.width
-              spacing: Style.space(8)
+              height: cleanupListCol.implicitHeight + Style.space(16)
+              radius: Math.max(6, Style.space(8))
+              color: Util.alpha(Commons.Color.menu.text, 0.03)
+              border.width: 1
+              border.color: Util.alpha(Commons.Color.menu.text, 0.08)
 
-              Repeater {
-                model: [
-                  { hrs: 24,  label: "Remove older than 24h" },
-                  { hrs: 168, label: "Remove older than 7d" },
-                  { hrs: 720, label: "Remove older than 30d" }
-                ]
-                Rectangle {
-                  required property var modelData
-                  height: Style.space(32)
-                  width: mcBtnText.implicitWidth + Style.space(16)
-                  radius: Math.max(4, Style.space(5))
-                  color: mcBtnMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.18) : Util.alpha(Commons.Color.urgent, 0.08)
-                  border.width: 1
-                  border.color: Util.alpha(Commons.Color.urgent, mcBtnMouse.containsMouse ? 0.5 : 0.25)
+              Column {
+                id: cleanupListCol
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: Style.space(8)
+                spacing: Style.space(6)
 
-                  Text {
-                    id: mcBtnText
-                    anchors.centerIn: parent
-                    text: modelData.label
-                    color: Commons.Color.urgent
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.bodySmall
-                  }
+                Repeater {
+                  model: [
+                    { type: "olderThan", hrs: 24,  title: "Remove older than 24 hours", desc: "Unpinned entries older than 1 day", count: win.countOlderThan(24) },
+                    { type: "olderThan", hrs: 168, title: "Remove older than 7 days",   desc: "Unpinned entries older than 1 week", count: win.countOlderThan(168) },
+                    { type: "olderThan", hrs: 720, title: "Remove older than 30 days",  desc: "Unpinned entries older than 1 month", count: win.countOlderThan(720) },
+                    { type: "clearUnpinned", hrs: 0, title: "Clear unpinned history", desc: "Deletes all unpinned history (" + win.pinnedCount + " pinned kept safe)", count: win.historyCount },
+                    { type: "orphanImages", hrs: 0, title: "Clean orphan image cache", desc: "Unreferenced screenshot and image cache files", count: win.orphanImagesCount }
+                  ]
 
-                  MouseArea {
-                    id: mcBtnMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: win.manualCleanup(modelData.hrs)
+                  Rectangle {
+                    required property var modelData
+                    width: parent.width
+                    height: Style.space(48)
+                    radius: Math.max(4, Style.space(6))
+                    color: Util.alpha(Commons.Color.menu.text, 0.02)
+                    border.width: 1
+                    border.color: Util.alpha(Commons.Color.menu.text, 0.06)
+
+                    Row {
+                      anchors.left: parent.left
+                      anchors.leftMargin: Style.space(12)
+                      anchors.right: actionSlot.left
+                      anchors.rightMargin: Style.space(12)
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: Style.space(8)
+
+                      Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: Style.space(2)
+
+                        Text {
+                          text: modelData.title
+                          color: Commons.Color.menu.text
+                          font.family: Style.font.menuFamily
+                          font.pixelSize: Style.font.body
+                          font.weight: Font.DemiBold
+                        }
+
+                        Text {
+                          text: modelData.desc
+                          color: Util.alpha(Commons.Color.menu.text, 0.5)
+                          font.family: Style.font.menuFamily
+                          font.pixelSize: Style.font.caption
+                        }
+                      }
+                    }
+
+                    Row {
+                      id: actionSlot
+                      anchors.right: parent.right
+                      anchors.rightMargin: Style.space(10)
+                      anchors.verticalCenter: parent.verticalCenter
+                      spacing: Style.space(8)
+
+                      // Live count pill badge
+                      Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: Style.space(22)
+                        width: countBadgeText.implicitWidth + Style.space(12)
+                        radius: height / 2
+                        color: modelData.count > 0 ? Util.alpha(Commons.Color.urgent, 0.15) : Util.alpha(Commons.Color.menu.text, 0.06)
+                        border.width: 1
+                        border.color: modelData.count > 0 ? Util.alpha(Commons.Color.urgent, 0.35) : Util.alpha(Commons.Color.menu.text, 0.12)
+
+                        Text {
+                          id: countBadgeText
+                          anchors.centerIn: parent
+                          text: modelData.count > 0 ? (modelData.count + (modelData.type === "orphanImages" ? (modelData.count === 1 ? " image" : " images") : (modelData.count === 1 ? " item" : " items"))) : "0 items"
+                          color: modelData.count > 0 ? Commons.Color.urgent : Util.alpha(Commons.Color.menu.text, 0.45)
+                          font.family: Style.font.menuFamily
+                          font.pixelSize: Style.font.caption
+                          font.weight: Font.DemiBold
+                        }
+                      }
+
+                      // Trigger Button
+                      Rectangle {
+                        id: actionBtn
+                        readonly property bool isEnabled: modelData.count > 0
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: Style.space(30)
+                        width: actionBtnText.implicitWidth + Style.space(20)
+                        radius: Math.max(4, Style.space(5))
+                        color: actionBtn.isEnabled
+                          ? (actMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.24) : Util.alpha(Commons.Color.urgent, 0.12))
+                          : Util.alpha(Commons.Color.menu.text, 0.04)
+                        border.width: 1
+                        border.color: actionBtn.isEnabled
+                          ? Util.alpha(Commons.Color.urgent, actMouse.containsMouse ? 0.65 : 0.35)
+                          : Util.alpha(Commons.Color.menu.text, 0.1)
+                        opacity: actionBtn.isEnabled ? 1.0 : 0.42
+
+                        Text {
+                          id: actionBtnText
+                          anchors.centerIn: parent
+                          text: actionBtn.isEnabled ? (modelData.type === "orphanImages" ? "Clean..." : (modelData.type === "clearUnpinned" ? "Clear..." : "Remove...")) : "No entries"
+                          color: actionBtn.isEnabled ? Commons.Color.urgent : Commons.Color.menu.text
+                          font.family: Style.font.menuFamily
+                          font.pixelSize: Style.font.bodySmall
+                          font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                          id: actMouse
+                          anchors.fill: parent
+                          hoverEnabled: actionBtn.isEnabled
+                          cursorShape: actionBtn.isEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                          onClicked: {
+                            if (actionBtn.isEnabled) {
+                              win.requestCleanupConfirm(modelData.type, modelData.hrs, modelData.count)
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }
+            }
 
-              Rectangle {
-                height: Style.space(32)
-                width: gcBtnText.implicitWidth + Style.space(16)
-                radius: Math.max(4, Style.space(5))
-                color: gcBtnMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.18) : Util.alpha(Commons.Color.urgent, 0.08)
-                border.width: 1
-                border.color: Util.alpha(Commons.Color.urgent, gcBtnMouse.containsMouse ? 0.5 : 0.25)
+            Item {
+              visible: win.clipboardStatusMessage.length > 0
+              width: parent.width
+              height: Style.space(32)
 
-                Text {
-                  id: gcBtnText
-                  anchors.centerIn: parent
-                  text: "Clean orphan images"
-                  color: Commons.Color.urgent
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.bodySmall
-                }
-
-                MouseArea {
-                  id: gcBtnMouse
-                  anchors.fill: parent
-                  hoverEnabled: true
-                  cursorShape: Qt.PointingHandCursor
-                  onClicked: win.cleanupOrphanImages()
-                }
+              Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: win.clipboardStatusMessage
+                color: Commons.Color.accent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.Medium
               }
             }
           }
@@ -1020,7 +1221,7 @@ FloatingWindow {
           // ── OCR ─────────────────────────────────────────────────────────
           Column {
             visible: win.searchQuery
-              ? SettingsStore.matchesSettingSearch("OCR Language English Amharic Tesseract Screen Extraction", "OCR", win.searchQuery)
+              ? SettingsStore.matchesSettingSearch("OCR Language English Tesseract Screen Extraction", "OCR", win.searchQuery)
               : win.activeCategory === "ocr"
             width: parent.width
             spacing: 0
@@ -1055,61 +1256,21 @@ FloatingWindow {
             SettingsRow {
               width: parent.width
               label: "Recognition language"
-              description: "The Tesseract language pack used for extraction."
+              description: "Uses English (eng) Tesseract language pack."
               disabled: !win.settings.ocr.enabled
-              SSegment {
-                model: [
-                  { val: "eng",     label: "English" },
-                  { val: "amh",     label: "Amharic" },
-                  { val: "eng+amh", label: "English + Amharic" }
-                ]
-                currentValue: win.settings.ocr.languages
-                onSelected: function(v) { win.mutateSetting(function(s) { s.ocr.languages = v }) }
-              }
-            }
-
-            // Status list
-            Item { width: 1; height: Style.space(8) }
-
-            Repeater {
-              model: [
-                { code: "eng", label: "English (eng)" },
-                { code: "amh", label: "Amharic (amh)" }
-              ]
-              Item {
-                required property var modelData
-                width: parent.width
-                height: Style.space(28)
-
-                Row {
-                  anchors.left: parent.left
-                  anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(8)
-
-                  Text {
-                    text: win.hasLang(modelData.code) ? "✓" : "✗"
-                    color: win.hasLang(modelData.code) ? Commons.Color.accent : Commons.Color.urgent
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.body
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-
-                  Text {
-                    text: modelData.label
-                    color: Commons.Color.menu.text
-                    opacity: win.hasLang(modelData.code) ? 0.85 : 0.6
-                    font.family: Style.font.menuFamily
-                    font.pixelSize: Style.font.bodySmall
-                    anchors.verticalCenter: parent.verticalCenter
-                  }
-                }
+              Text {
+                text: win.hasLang("eng") ? "✓ English (eng)" : "✗ English (eng) missing"
+                color: win.hasLang("eng") ? Commons.Color.accent : Commons.Color.urgent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.Medium
               }
             }
 
             WarningBanner {
-              visible: !win.hasLang("amh") && win.settings.ocr.languages.indexOf("amh") >= 0
+              visible: !win.hasLang("eng")
               width: parent.width
-              message: "Amharic language pack is not installed. Run: sudo dnf install tesseract-langpack-amh"
+              message: "English language pack is not installed. Run: sudo dnf install tesseract-langpack-eng"
             }
 
             Item { width: 1; height: Style.space(4) }
@@ -1125,15 +1286,18 @@ FloatingWindow {
           // ── APPEARANCE ──────────────────────────────────────────────────
           Column {
             visible: win.searchQuery
-              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius", "Theme", win.searchQuery)
+              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius Theme Accent Color Scrim Preset", "Appearance Theme", win.searchQuery)
               : win.activeCategory === "appearance"
             width: parent.width
             spacing: 0
 
+            // Header row with title and backdrop mode pills
             Item {
               width: parent.width
-              height: Style.space(36)
+              height: Style.space(34)
+
               Text {
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Appearance"
                 color: Commons.Color.menu.selectedText
@@ -1143,15 +1307,364 @@ FloatingWindow {
               }
             }
 
-            SettingsSection { title: "Transparency"; width: parent.width }
+            // Compact Live Interactive Preview with High-Contrast Backdrops
+            Rectangle {
+              width: parent.width
+              height: Style.space(136)
+              radius: Math.max(6, Style.space(8))
+              color: Util.alpha(Commons.Color.menu.text, 0.04)
+              border.width: 1
+              border.color: Util.alpha(Commons.Color.menu.text, 0.12)
+              clip: true
+
+              // 1. Wallpaper Backdrop: Vivid Sunset & Glowing Horizon
+              Rectangle {
+                anchors.fill: parent
+                visible: win.previewBackdrop === "wallpaper"
+                gradient: Gradient {
+                  GradientStop { position: 0.0; color: "#ff5e62" }
+                  GradientStop { position: 0.35; color: "#e056fd" }
+                  GradientStop { position: 0.70; color: "#4834d4" }
+                  GradientStop { position: 1.0; color: "#130f40" }
+                }
+
+                // Radiant sun circle behind overlay
+                Rectangle {
+                  width: Style.space(38)
+                  height: width
+                  radius: width / 2
+                  color: "#f9ca24"
+                  opacity: 0.9
+                  anchors.right: parent.right
+                  anchors.rightMargin: Style.space(32)
+                  anchors.top: parent.top
+                  anchors.topMargin: Style.space(10)
+                }
+
+                // Geometric landscape ground
+                Rectangle {
+                  anchors.bottom: parent.bottom
+                  anchors.left: parent.left
+                  anchors.right: parent.right
+                  height: Style.space(22)
+                  color: "#0a0a16"
+                  opacity: 0.8
+                }
+              }
+
+              // 2. Code Editor Backdrop: Syntax Highlighted Lines
+              Rectangle {
+                anchors.fill: parent
+                visible: win.previewBackdrop === "code"
+                color: "#181a1f"
+
+                Column {
+                  anchors.fill: parent
+                  anchors.margins: Style.space(8)
+                  spacing: Style.space(3)
+
+                  Row {
+                    spacing: Style.space(6)
+                    Text { text: "1"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                    Text { text: "import { Clipora } from '@desktop/core';"; color: "#61afef"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                  }
+                  Row {
+                    spacing: Style.space(6)
+                    Text { text: "2"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                    Text { text: "const theme = resolvePalette('nord');"; color: "#e5c07b"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                  }
+                  Row {
+                    spacing: Style.space(6)
+                    Text { text: "3"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                    Text { text: "const overlay = new Window({ opacity: 0.85 });"; color: "#98c379"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                  }
+                  Row {
+                    spacing: Style.space(6)
+                    Text { text: "4"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                    Text { text: "export default overlay.mount('#wayland-hud');"; color: "#c678dd"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                  }
+                  Row {
+                    spacing: Style.space(6)
+                    Text { text: "5"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                    Text { text: "// Fast, reactive Wayland clipboard overlay"; color: "#5c6370"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
+                  }
+                }
+              }
+
+              // 3. Grid Backdrop: High-contrast Checkerboard for Transparency
+              Canvas {
+                id: checkerCanvas
+                anchors.fill: parent
+                visible: win.previewBackdrop === "checker"
+                onPaint: {
+                  var ctx = getContext("2d");
+                  var sz = 14;
+                  for (var x = 0; x < width; x += sz) {
+                    for (var y = 0; y < height; y += sz) {
+                      ctx.fillStyle = (((Math.floor(x / sz) + Math.floor(y / sz)) % 2) === 0) ? "#3e4451" : "#21252b";
+                      ctx.fillRect(x, y, sz, sz);
+                    }
+                  }
+                }
+                onVisibleChanged: if (visible) requestPaint()
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+              }
+
+              // Simulated Scrim Layer (desktop backdrop dimming)
+              Rectangle {
+                anchors.fill: parent
+                color: Util.alpha(win.previewColors.scrim, (win.settings.appearance && win.settings.appearance.scrimOpacity !== undefined) ? win.settings.appearance.scrimOpacity : 0.45)
+              }
+
+              // Backdrop scenario switcher pills
+              Row {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: Style.space(6)
+                spacing: Style.space(4)
+                z: 10
+
+                Repeater {
+                  model: [
+                    { id: "wallpaper", label: "🌅 Sunset" },
+                    { id: "code",      label: "💻 Code" },
+                    { id: "checker",   label: "🏁 Grid" }
+                  ]
+                  Rectangle {
+                    required property var modelData
+                    readonly property bool isActive: win.previewBackdrop === modelData.id
+                    width: modePillText.implicitWidth + Style.space(12)
+                    height: Style.space(20)
+                    radius: height / 2
+                    color: isActive ? Util.alpha("#000000", 0.75) : Util.alpha("#000000", 0.4)
+                    border.width: 1
+                    border.color: isActive ? win.previewColors.accent : Util.alpha(Commons.Color.menu.text, 0.2)
+
+                    Text {
+                      id: modePillText
+                      anchors.centerIn: parent
+                      text: modelData.label
+                      color: isActive ? win.previewColors.accent : Commons.Color.menu.text
+                      font.family: Style.font.menuFamily
+                      font.pixelSize: Style.font.caption - 1
+                      font.weight: isActive ? Font.DemiBold : Font.Normal
+                    }
+
+                    MouseArea {
+                      anchors.fill: parent
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: win.previewBackdrop = modelData.id
+                    }
+                  }
+                }
+              }
+
+              // Mini Simulated Clipora Window Card
+              Rectangle {
+                id: miniCard
+                width: Math.min(parent.width - Style.space(32), Style.space(380))
+                height: Style.space(92)
+                anchors.centerIn: parent
+                radius: win.settings.appearance.cornerRadius
+                color: Util.alpha(win.previewColors.card, win.settings.appearance.backgroundOpacity)
+                border.width: 1
+                border.color: Util.alpha(win.previewColors.border, 0.75)
+                z: 5
+
+                Column {
+                  anchors.fill: parent
+                  anchors.margins: Style.space(8)
+                  spacing: Style.space(6)
+
+                  // Mini search row
+                  Rectangle {
+                    width: parent.width
+                    height: Style.space(22)
+                    radius: Math.max(3, Style.space(4))
+                    color: Util.alpha(win.previewColors.surface, 0.6)
+                    border.width: 1
+                    border.color: Util.alpha(win.previewColors.accent, 0.6)
+
+                    Row {
+                      anchors.fill: parent
+                      anchors.leftMargin: Style.space(6)
+                      anchors.rightMargin: Style.space(6)
+                      spacing: Style.space(6)
+
+                      Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "🔍"
+                        font.pixelSize: Style.font.caption - 1
+                      }
+
+                      Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Search clipboard history..."
+                        color: Util.alpha(win.previewColors.text, 0.6)
+                        font.family: Style.font.menuFamily
+                        font.pixelSize: Style.font.caption - 1
+                      }
+                    }
+                  }
+
+                  // Mini selected row item
+                  Rectangle {
+                    width: parent.width
+                    height: Style.space(26)
+                    radius: Math.max(3, Style.space(4))
+                    color: win.previewColors.selectedBg
+
+                    Row {
+                      anchors.fill: parent
+                      anchors.leftMargin: Style.space(6)
+                      anchors.rightMargin: Style.space(6)
+                      spacing: Style.space(6)
+
+                      Rectangle {
+                        width: 3
+                        height: parent.height - Style.space(6)
+                        anchors.verticalCenter: parent.verticalCenter
+                        radius: 1
+                        color: win.previewColors.accent
+                      }
+
+                      Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "git clone https://github.com/example/clipora.git"
+                        color: win.previewColors.text
+                        font.family: Style.font.menuFamily
+                        font.pixelSize: Style.font.caption
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                        width: parent.width - Style.space(20)
+                      }
+                    }
+                  }
+
+                  // Mini normal row item
+                  Rectangle {
+                    width: parent.width
+                    height: Style.space(20)
+                    radius: Math.max(3, Style.space(4))
+                    color: "transparent"
+
+                    Row {
+                      anchors.fill: parent
+                      anchors.leftMargin: Style.space(6)
+                      anchors.rightMargin: Style.space(6)
+                      spacing: Style.space(6)
+
+                      Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "★"
+                        color: win.previewColors.accent
+                        font.pixelSize: Style.font.caption - 1
+                      }
+
+                      Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "export CLIPORA_THEME=catppuccin"
+                        color: Util.alpha(win.previewColors.text, 0.75)
+                        font.family: Style.font.menuFamily
+                        font.pixelSize: Style.font.caption
+                        elide: Text.ElideRight
+                        width: parent.width - Style.space(20)
+                      }
+                    }
+                  }
+                }
+              }
+
+              // Preview meta badge
+              Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                anchors.margins: Style.space(6)
+                height: Style.space(18)
+                width: previewBadgeText.implicitWidth + Style.space(12)
+                radius: height / 2
+                color: Util.alpha("#000000", 0.65)
+                border.width: 1
+                border.color: Util.alpha(Commons.Color.menu.text, 0.15)
+                z: 10
+
+                Text {
+                  id: previewBadgeText
+                  anchors.centerIn: parent
+                  text: win.previewColors.name + " • " + Math.round(win.settings.appearance.backgroundOpacity * 100) + "% Card • " + Math.round(((win.settings.appearance && win.settings.appearance.scrimOpacity !== undefined) ? win.settings.appearance.scrimOpacity : 0.45) * 100) + "% Scrim"
+                  color: Commons.Color.menu.text
+                  font.family: Style.font.menuFamily
+                  font.pixelSize: Style.font.caption - 2
+                }
+              }
+            }
+
+            Item { width: 1; height: Style.space(6) }
+
+            // ── GROUP 1: PALETTE & ACCENTS ────────────────────────────────
+            SettingsSection { title: "Palette & Accents"; width: parent.width }
 
             SettingsRow {
               width: parent.width
-              label: "Background opacity"
-              description: "Controls how transparent the clipboard overlay is."
+              label: "Color theme"
+              description: "Active: " + win.previewColors.name + (win.settings.appearance.theme === "system" ? " (System Auto)" : "")
+              SSegment {
+                model: ThemeDefinitions.THEME_OPTIONS
+                currentValue: win.settings.appearance.theme || "dark"
+                onSelected: function(v) { win.mutateSetting(function(s) { s.appearance.theme = v }) }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Highlight tint"
+              description: "Used for selected entries, active tabs, and focus indicators."
+              Row {
+                spacing: Style.space(8)
+                anchors.verticalCenter: parent.verticalCenter
+
+                Repeater {
+                  model: ThemeDefinitions.ACCENT_OPTIONS
+                  Rectangle {
+                    required property var modelData
+                    readonly property bool isSelected: (win.settings.appearance.accentColor || "default") === modelData.val
+                    width: Style.space(26)
+                    height: Style.space(26)
+                    radius: width / 2
+                    color: modelData.val === "default" ? (win.previewColors.accent || "#89b4fa") : modelData.hex
+                    border.width: isSelected ? 2 : 1
+                    border.color: isSelected ? Commons.Color.menu.text : Util.alpha(Commons.Color.menu.text, 0.25)
+
+                    Text {
+                      visible: isSelected
+                      anchors.centerIn: parent
+                      text: "✓"
+                      color: (modelData.val === "amber" || modelData.val === "light") ? "#000000" : "#ffffff"
+                      font.pixelSize: Style.font.caption
+                      font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                      anchors.fill: parent
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: win.mutateSetting(function(s) { s.appearance.accentColor = modelData.val })
+                    }
+                  }
+                }
+              }
+            }
+
+            // ── GROUP 2: TRANSPARENCY & GEOMETRY ──────────────────────────
+            SettingsSection { title: "Transparency & Geometry"; width: parent.width }
+
+            SettingsRow {
+              width: parent.width
+              label: "Card surface opacity"
+              description: "Controls the background transparency of the clipboard window."
               SSlider {
                 width: Style.space(180)
-                min: 0.5
+                min: 0.50
                 max: 1.0
                 step: 0.05
                 value: win.settings.appearance.backgroundOpacity
@@ -1160,18 +1673,32 @@ FloatingWindow {
               }
             }
 
-            SettingsSection { title: "Shape"; width: parent.width }
+            SettingsRow {
+              width: parent.width
+              label: "Backdrop dimming (scrim)"
+              description: "Controls how much the desktop background is dimmed behind Clipora."
+              SSlider {
+                width: Style.space(180)
+                min: 0.0
+                max: 0.85
+                step: 0.05
+                value: (win.settings.appearance && win.settings.appearance.scrimOpacity !== undefined) ? win.settings.appearance.scrimOpacity : 0.45
+                formatValue: function(v) { return Math.round(v * 100) + "%" }
+                onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.scrimOpacity = v }) }
+              }
+            }
 
             SettingsRow {
               width: parent.width
               label: "Corner radius"
-              description: "Controls the roundness of the overlay and its UI elements."
+              description: "Controls the roundness of the clipboard overlay and elements."
               SSegment {
                 model: [
-                  { val: 0,  label: "None" },
-                  { val: 8,  label: "Small" },
-                  { val: 12, label: "Medium" },
-                  { val: 16, label: "Large" }
+                  { val: 0,  label: "0px" },
+                  { val: 6,  label: "6px" },
+                  { val: 12, label: "12px" },
+                  { val: 18, label: "18px" },
+                  { val: 24, label: "24px" }
                 ]
                 currentValue: win.settings.appearance.cornerRadius
                 onSelected: function(v) { win.mutateSetting(function(s) { s.appearance.cornerRadius = v }) }
@@ -1310,6 +1837,173 @@ FloatingWindow {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: win.confirmOverride()
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ── COSMIC CLEANUP WARNING CONFIRMATION MODAL ─────────────────────────
+    Rectangle {
+      visible: win.pendingCleanupConfirm !== null
+      anchors.fill: parent
+      color: Util.alpha("#000000", 0.6)
+      z: 55
+
+      MouseArea {
+        anchors.fill: parent
+        onClicked: win.pendingCleanupConfirm = null
+      }
+
+      Rectangle {
+        width: Math.min(Style.space(480), parent.width - Style.space(48))
+        height: confirmModalCol.implicitHeight + Style.space(40)
+        anchors.centerIn: parent
+        radius: Math.max(8, Style.space(10))
+        color: Commons.Color.menu.background
+        border.width: 1
+        border.color: Util.alpha(Commons.Color.urgent, 0.5)
+
+        MouseArea { anchors.fill: parent; onClicked: {} }
+
+        Column {
+          id: confirmModalCol
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.margins: Style.space(20)
+          spacing: Style.space(16)
+
+          // Warning Badge & Dialog Title
+          Row {
+            width: parent.width
+            spacing: Style.space(10)
+
+            Rectangle {
+              height: Style.space(24)
+              width: warnBadgeText.implicitWidth + Style.space(12)
+              radius: Style.space(4)
+              color: Util.alpha(Commons.Color.urgent, 0.18)
+              border.width: 1
+              border.color: Util.alpha(Commons.Color.urgent, 0.5)
+              anchors.verticalCenter: parent.verticalCenter
+
+              Text {
+                id: warnBadgeText
+                anchors.centerIn: parent
+                text: "⚠ Permanent Deletion"
+                color: Commons.Color.urgent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+                font.weight: Font.DemiBold
+              }
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              text: win.pendingCleanupConfirm ? win.pendingCleanupConfirm.title : ""
+              color: Commons.Color.menu.text
+              font.family: Style.font.menuFamily
+              font.pixelSize: Style.font.title
+              font.weight: Font.Bold
+            }
+          }
+
+          // Impact Callout Box
+          Rectangle {
+            width: parent.width
+            height: impactCol.implicitHeight + Style.space(20)
+            radius: Math.max(4, Style.space(6))
+            color: Util.alpha(Commons.Color.urgent, 0.08)
+            border.width: 1
+            border.color: Util.alpha(Commons.Color.urgent, 0.25)
+
+            Column {
+              id: impactCol
+              anchors.top: parent.top
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.margins: Style.space(10)
+              spacing: Style.space(6)
+
+              Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: win.pendingCleanupConfirm ? win.pendingCleanupConfirm.description : ""
+                color: Commons.Color.menu.text
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.body
+                lineHeight: 1.2
+              }
+
+              Text {
+                text: "✓ Pinned items will remain untouched."
+                color: Commons.Color.accent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.DemiBold
+              }
+            }
+          }
+
+          // Action Buttons (Cancel / Confirm)
+          Row {
+            anchors.right: parent.right
+            spacing: Style.space(10)
+
+            // Cancel Button [Esc]
+            Rectangle {
+              height: Style.space(34)
+              width: cancelText.implicitWidth + Style.space(24)
+              radius: Math.max(4, Style.space(5))
+              color: cancelMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+              border.width: 1
+              border.color: Util.alpha(Commons.Color.menu.text, 0.2)
+
+              Text {
+                id: cancelText
+                anchors.centerIn: parent
+                text: "Cancel [Esc]"
+                color: Commons.Color.menu.text
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+              }
+
+              MouseArea {
+                id: cancelMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.pendingCleanupConfirm = null
+              }
+            }
+
+            // Destructive Confirm Button [Enter]
+            Rectangle {
+              height: Style.space(34)
+              width: confirmText.implicitWidth + Style.space(24)
+              radius: Math.max(4, Style.space(5))
+              color: confirmMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.35) : Util.alpha(Commons.Color.urgent, 0.22)
+              border.width: 1
+              border.color: Util.alpha(Commons.Color.urgent, 0.7)
+
+              Text {
+                id: confirmText
+                anchors.centerIn: parent
+                text: (win.pendingCleanupConfirm ? win.pendingCleanupConfirm.confirmText : "Delete") + " [↵]"
+                color: Commons.Color.urgent
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.Bold
+              }
+
+              MouseArea {
+                id: confirmMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.executePendingCleanup()
               }
             }
           }

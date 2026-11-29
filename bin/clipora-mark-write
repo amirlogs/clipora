@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Mark the next clipboard write as the app's own.
 #
-#   omarchy-clipboard-mark-write --mode suppress --source editor < text
-#   omarchy-clipboard-mark-write --mode tag --source ocr < ocr.txt
+#   clipora-mark-write --mode suppress --source editor < text
+#   clipora-mark-write --mode tag --source ocr < ocr.txt
 #
 # The watcher (capture.sh) hashes the clipboard payload and consumes the
 # marker once. `suppress` drops the event; `tag` records it once with the
@@ -30,7 +30,7 @@ case "$MODE" in
 esac
 [[ $TTL =~ ^[0-9]+$ ]] || TTL=10
 
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/clipora"
 mkdir -p "$STATE_DIR"
 chmod 700 "$STATE_DIR" 2>/dev/null || true
 MARKER_FILE="$STATE_DIR/clipboard-self-write.json"

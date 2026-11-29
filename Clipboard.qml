@@ -10,16 +10,15 @@ import "EditorEngine.js" as EditorEngine
 import "VimEngine.js" as VimEngine
 import "Keybindings.js" as Keybindings
 import "SettingsStore.js" as SettingsStore
+import "ThemeDefinitions.js" as ThemeDefinitions
 
 Item {
   id: root
 
-  property string omarchyPath: Quickshell.env("OMARCHY_PATH")
+  property string cliporaPath: Quickshell.env("CLIPORA_PATH") || ""
   property string pluginPath: {
-    var envClip = Quickshell.env("OMARCHY_CLIPBOARD_PATH")
+    var envClip = Quickshell.env("CLIPORA_PATH")
     if (envClip && envClip.length > 0) return envClip
-    var op = Quickshell.env("OMARCHY_PATH")
-    if (op && op.length > 0) return op
     var url = String(Qt.resolvedUrl("."))
     if (url.indexOf("file://") === 0) {
       url = url.substring(7)
@@ -32,7 +31,7 @@ Item {
   property bool cursorActive: false
   property bool clearConfirmOpen: false
   property var history: []
-  property string activeTab: "history"
+  property string activeTab: "all"
   property string typeFilter: "all"
   property string activePanel: "list"
   property var pendingUndo: null
@@ -57,27 +56,26 @@ Item {
   }
   readonly property int historyCount: Math.max(0, root.history.length - root.pinnedCount)
 
-  property string historyPath: Quickshell.env("HOME") + "/.local/state/omarchy/clipboard-history.json"
+  property string historyPath: Quickshell.env("HOME") + "/.local/state/clipora/clipboard-history.json"
   property string captureScript: {
     var f = pluginPath + "/capture.sh"
     return f
   }
-  property string pasteFileScript: pluginPath + "/bin/omarchy-clipboard-paste-file"
-  property string pasteTextScript: pluginPath + "/bin/omarchy-clipboard-paste-text"
-  property string openScript: pluginPath + "/bin/omarchy-clipboard-open"
-  property string writeTextScript: pluginPath + "/bin/omarchy-clipboard-write-text"
-  property string ocrScript: pluginPath + "/bin/omarchy-clipboard-ocr"
-  property string saveImageScript: pluginPath + "/bin/omarchy-clipboard-save-image"
-  property string cleanupImagesScript: pluginPath + "/bin/omarchy-clipboard-cleanup-images"
+  property string pasteFileScript: pluginPath + "/bin/clipora-paste-file"
+  property string pasteTextScript: pluginPath + "/bin/clipora-paste-text"
+  property string openScript: pluginPath + "/bin/clipora-open"
+  property string writeTextScript: pluginPath + "/bin/clipora-write-text"
+  property string ocrScript: pluginPath + "/bin/clipora-ocr"
+  property string saveImageScript: pluginPath + "/bin/clipora-save-image"
+  property string cleanupImagesScript: pluginPath + "/bin/clipora-cleanup-images"
   property int autoCleanupHours: root.settings.clipboard.autoCleanupHours
   property var imageDimensionsMap: ({})
   property int imageMetaRevision: 0
   property string ocrLanguages: root.settings.ocr.languages
   property bool ocrEnabled: root.settings.ocr.enabled
-  property bool ocrReopenAfter: false
-  property string editorSyncTmpPath: Quickshell.env("HOME") + "/.local/state/omarchy/clipboard-editor-sync.tmp"
+  property string editorSyncTmpPath: Quickshell.env("HOME") + "/.local/state/clipora/clipboard-editor-sync.tmp"
   property var settings: SettingsStore.defaultSettings()
-  property string settingsPath: Quickshell.env("HOME") + "/.config/omarchy-clipboard/settings.json"
+  property string settingsPath: Quickshell.env("HOME") + "/.config/clipora/settings.json"
   property bool quickSettingsOpen: false
   property bool shortcutsHelpOpen: false
   property string hoverTooltipText: ""
@@ -85,9 +83,15 @@ Item {
   property real hoverTooltipY: 0
   property var installedOcrLangs: []
   property var externalShortcuts: []
+  property string shortcutSyncError: ""
+  property string clipboardStatusMessage: ""
+  property int orphanImagesCount: 0
+  property string systemThemeScript: pluginPath + "/bin/clipora-system-theme"
+  property bool systemIsDark: true
+  property string systemAccentHex: ""
   property var keybindings: Keybindings.defaultConfig()
-  property string keybindingsPath: Quickshell.env("HOME") + "/.config/omarchy-clipboard/keybindings.json"
-  property string shortcutsSyncScript: pluginPath + "/bin/omarchy-clipboard-shortcuts"
+  property string keybindingsPath: Quickshell.env("HOME") + "/.config/clipora/keybindings.json"
+  property string shortcutsSyncScript: pluginPath + "/bin/clipora-shortcuts"
   readonly property var qtKeyCodes: ({
     Key_Tab: Qt.Key_Tab,
     Key_Backtab: Qt.Key_Backtab,
@@ -119,13 +123,21 @@ Item {
   // Shares the [menu] surface tokens — themes that style the menu also
   // style the clipboard. Selected-row colors composed in the
   // singleton so consumers drop them straight into Rectangle bindings.
-  property color background: Commons.Color.menu.background
-  property color foreground: Commons.Color.menu.text
-  property color border: Commons.Color.menu.border
-  property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  property color scrim: Commons.Color.menu.scrim
-  property color selectedBackground: Commons.Color.menu.selectedBackground
-  property color selectedText: Commons.Color.menu.selectedText
+  readonly property var activeThemeColors: ThemeDefinitions.resolveColors(
+    root.settings.appearance,
+    root.systemIsDark,
+    root.systemAccentHex
+  )
+
+  property color background: root.activeThemeColors.card
+  property color foreground: root.activeThemeColors.text
+  property color border: root.activeThemeColors.border
+  property var borderSpec: Border.flat(Util.alpha(root.border, 0.75), Math.max(1, Style.space(1.5)))
+  property color scrimColor: root.activeThemeColors.scrim
+  property color scrim: Util.alpha(scrimColor, (root.settings.appearance && root.settings.appearance.scrimOpacity !== undefined) ? root.settings.appearance.scrimOpacity : 0.45)
+  property color accent: root.activeThemeColors.accent
+  property color selectedBackground: root.activeThemeColors.selectedBg
+  property color selectedText: root.accent
   readonly property int cornerRadius: root.settings.appearance.cornerRadius
   property string fontFamily: Style.font.menuFamily
   property int contentMargin: Style.spacing.panelPadding
@@ -170,13 +182,28 @@ Item {
     root.showToast("Settings reset to defaults", false)
   }
 
+  function cycleTheme() {
+    var themeOrder = ["dark", "oled", "catppuccin", "nord", "dracula", "light", "system"]
+    var current = (root.settings.appearance && root.settings.appearance.theme) ? root.settings.appearance.theme : "dark"
+    var idx = themeOrder.indexOf(current)
+    var nextTheme = themeOrder[(idx + 1) % themeOrder.length]
+    var next = SettingsStore.parseSettings(root.settings)
+    next.appearance.theme = nextTheme
+    root.applySettings(next)
+    var pal = ThemeDefinitions.resolvePalette(nextTheme, root.systemIsDark)
+    root.showToast("Theme: " + pal.name, false)
+  }
+
   function openAdvancedSettings() {
     root.quickSettingsOpen = false
     root.close()
+    root.clipboardStatusMessage = ""
     ocrLangsProc.running = false
     ocrLangsProc.running = true
     externalShortcutsProc.running = false
     externalShortcutsProc.running = true
+    root.scanOrphanImages()
+    root.detectSystemTheme()
     settingsWindow.opened = true
   }
 
@@ -197,7 +224,7 @@ Item {
     root.filterText = ""
     root.selectedIndex = 0
     root.cursorActive = true
-    root.activeTab = root.settings.general.defaultTab || "history"
+    root.activeTab = root.settings.general.defaultTab || "all"
     root.activePanel = "list"
     root.listSearchActive = false
     root.quickSettingsOpen = false
@@ -223,18 +250,14 @@ Item {
     else root.open("{}")
   }
 
-  function startOcr(reopenAfter) {
+  function startOcr() {
     if (!root.ocrEnabled) return
-    root.ocrReopenAfter = reopenAfter === true
-    if (root.opened) {
-      root.close()
-      root.ocrReopenAfter = true
-    }
+    if (root.opened) root.close()
     ocrOverlay.shown = true
   }
 
   function switchTab(tab) {
-    if (tab !== "all" && tab !== "history" && tab !== "pinned") return
+    if (tab !== "all" && tab !== "pinned") return
     root.commitEditorChanges()
     root.editorSearchOpen = false
     root.editorSearchQuery = ""
@@ -341,6 +364,12 @@ Item {
     return true
   }
 
+  function triggerEditorPaste() {
+    if (!root.isEditableActiveRow()) return
+    pasteReadProc.running = false
+    pasteReadProc.running = true
+  }
+
   function commitEditorChanges() {
     var st = root.editorState
     if (!st || !st.entryId || !st.dirty) return
@@ -441,6 +470,10 @@ Item {
         root.syncTextToClipboard(vRes.yankText, "vim-yank")
         root.showToast(Commons.I18n.t("clipboard.selectionCopied", "Selection copied"), false)
       }
+      if (vRes.needsClipboardPaste) {
+        root.triggerEditorPaste()
+        return true
+      }
       if (vRes.mutated) root.scheduleEditorCommit(false)
       root.editorRevision++
       root.syncEditorView()
@@ -499,9 +532,8 @@ Item {
         root.scheduleEditorCommit(false)
       }
       return true
-    } else if (normalAction === "paste") {
-      pasteReadProc.running = false
-      pasteReadProc.running = true
+    } else if (normalAction === "paste" || (ctrl && (event.key === Qt.Key_V || event.text === "v" || event.text === "V" || event.text === "\u0016"))) {
+      root.triggerEditorPaste()
       return true
     } else if (normalAction === "redo") {
       if (EditorEngine.redo(st)) {
@@ -657,7 +689,7 @@ Item {
       root.history = ClipboardHistory.restoreEntry(root.history, pending.entry, pending.index)
     root.saveHistory()
 
-    var targetTab = pending.entry.pinned === true ? "pinned" : "history"
+    var targetTab = pending.entry.pinned === true ? "pinned" : "all"
     if (root.activeTab !== targetTab) {
       root.activeTab = targetTab
       root.selectedIndex = 0
@@ -697,12 +729,32 @@ Item {
   }
 
   function pruneOlderThanHours(hours) {
+    var before = root.historyCount
     root.history = ClipboardHistory.pruneByAge(root.history, hours)
+    var removed = Math.max(0, before - root.historyCount)
     root.saveHistory()
     root.rebuildDisplay()
-    cleanupImagesProc.running = false
-    cleanupImagesProc.running = true
-    root.showToast("Cleaned old unpinned entries", false)
+    cleanupImagesDelay.restart()
+    root.scanOrphanImages()
+    root.clipboardStatusMessage = removed > 0
+      ? ("Removed " + removed + " unpinned " + (removed === 1 ? "entry" : "entries") + ".")
+      : ("No unpinned entries older than " + hours + "h found.")
+    root.showToast(root.clipboardStatusMessage, false)
+  }
+
+  function clearUnpinnedFromSettings() {
+    var before = root.historyCount
+    root.history = ClipboardHistory.clearHistory(root.history)
+    root.pendingUndo = null
+    root.selectedIndex = 0
+    root.cursorActive = false
+    root.saveHistory()
+    root.rebuildDisplay()
+    cleanupImagesDelay.restart()
+    root.scanOrphanImages()
+    root.clipboardStatusMessage = before > 0
+      ? ("Cleared " + before + " unpinned " + (before === 1 ? "entry" : "entries") + ". Pinned entries kept.")
+      : "No unpinned entries to clear."
   }
 
   function addClipboardEntry(entry) {
@@ -955,11 +1007,12 @@ Item {
     currentProc.running = true
     textWatchProc.running = true
     imageWatchProc.running = true
+    root.detectSystemTheme()
   }
 
   Process {
     id: ensureConfigDirProc
-    command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/omarchy-clipboard"]
+    command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/clipora"]
   }
 
   ListModel { id: displayModel }
@@ -1084,8 +1137,19 @@ Item {
 
   Process {
     id: shortcutsSyncProc
+    property string errOut: ""
     command: [root.shortcutsSyncScript]
-    onExited: {
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: shortcutsSyncProc.errOut = String(text || "").trim()
+    }
+    onExited: function(exitCode) {
+      if (exitCode !== 0) {
+        root.shortcutSyncError = shortcutsSyncProc.errOut || "Failed to sync global shortcuts with COSMIC (check permissions)."
+      } else {
+        root.shortcutSyncError = ""
+      }
+      shortcutsSyncProc.errOut = ""
       externalShortcutsProc.running = false
       externalShortcutsProc.running = true
     }
@@ -1107,6 +1171,26 @@ Item {
     }
   }
 
+  Process {
+    id: systemThemeProc
+    command: [root.systemThemeScript]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        try {
+          var res = JSON.parse(String(text || "").trim())
+          if (typeof res.isDark === "boolean") root.systemIsDark = res.isDark
+          if (typeof res.accent === "string" && res.accent.length > 0) root.systemAccentHex = res.accent
+        } catch (e) {}
+      }
+    }
+  }
+
+  function detectSystemTheme() {
+    systemThemeProc.running = false
+    systemThemeProc.running = true
+  }
+
   property alias settingsWindowItem: settingsWindow
 
   SettingsWindow {
@@ -1115,14 +1199,27 @@ Item {
     keybindings: root.keybindings
     installedOcrLangs: root.installedOcrLangs
     externalShortcuts: root.externalShortcuts
+    shortcutSyncError: root.shortcutSyncError
+    clipboardEntries: root.history
+    historyCount: root.historyCount
+    pinnedCount: root.pinnedCount
+    orphanImagesCount: root.orphanImagesCount
+    clipboardStatusMessage: root.clipboardStatusMessage
+    systemIsDark: root.systemIsDark
+    systemAccentHex: root.systemAccentHex
     onUpdateSettings: function(next) { root.applySettings(next) }
     onUpdateKeybindings: function(next, overrides) { root.applyKeybindings(next, overrides) }
     onResetDefaults: root.resetAllDefaults()
     onManualCleanup: function(hours) { root.pruneOlderThanHours(hours) }
+    onClearUnpinnedHistory: root.clearUnpinnedFromSettings()
     onCleanupOrphanImages: {
+      var before = root.orphanImagesCount
       cleanupImagesProc.running = false
       cleanupImagesProc.running = true
-      root.showToast("Cleaned orphan images", false)
+      root.clipboardStatusMessage = before > 0
+        ? ("Cleaned " + before + " orphan " + (before === 1 ? "image" : "images") + ".")
+        : "Cleaned orphaned image files."
+      root.showToast(root.clipboardStatusMessage, false)
     }
   }
 
@@ -1134,15 +1231,42 @@ Item {
 
   Process {
     id: pasteReadProc
-    command: ["wl-paste", "--type", "text", "--no-newline"]
+    command: ["wl-paste", "--no-newline"]
     stdout: StdioCollector {
+      id: pasteCollector
       waitForEnd: true
       onStreamFinished: {
-        if (!text || !root.isEditableActiveRow()) return
-        EditorEngine.insertText(root.editorState, text, false)
+        var txt = String(text || "")
+        if (!txt && root.history && root.history.length > 0) {
+          for (var i = 0; i < root.history.length; i++) {
+            if (root.history[i] && root.history[i].type === "text" && root.history[i].text) {
+              txt = root.history[i].text
+              break
+            }
+          }
+        }
+        if (!txt || !root.isEditableActiveRow()) return
+        EditorEngine.insertText(root.editorState, txt, false)
         root.editorRevision++
         root.syncEditorView()
         root.scheduleEditorCommit(false)
+      }
+    }
+    onExited: function(exitCode) {
+      if (exitCode !== 0 && !pasteCollector.text) {
+        if (root.history && root.history.length > 0) {
+          for (var i = 0; i < root.history.length; i++) {
+            if (root.history[i] && root.history[i].type === "text" && root.history[i].text) {
+              if (root.isEditableActiveRow()) {
+                EditorEngine.insertText(root.editorState, root.history[i].text, false)
+                root.editorRevision++
+                root.syncEditorView()
+                root.scheduleEditorCommit(false)
+              }
+              break
+            }
+          }
+        }
       }
     }
   }
@@ -1157,7 +1281,6 @@ Item {
       onStreamFinished: ocrProc.errOutput = String(text || "").trim()
     }
     onExited: function(exitCode) {
-      if (root.ocrReopenAfter && !root.opened) root.open("{}")
       if (exitCode === 0) {
         root.showToast(Commons.I18n.t("clipboard.ocrSuccess", "Text extracted to clipboard"), false)
       } else if (exitCode !== 2) {
@@ -1177,7 +1300,6 @@ Item {
       ocrProc.running = true
     }
     onCanceled: {
-      if (root.ocrReopenAfter && !root.opened) root.open("{}")
     }
   }
 
@@ -1218,15 +1340,42 @@ Item {
     }
   }
 
+  Timer {
+    id: cleanupImagesDelay
+    interval: 350
+    onTriggered: {
+      cleanupImagesProc.running = false
+      cleanupImagesProc.running = true
+    }
+  }
+
+  Process {
+    id: orphanCountProc
+    command: [root.cleanupImagesScript, "--count"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var n = parseInt(String(text || "").trim(), 10)
+        root.orphanImagesCount = isNaN(n) ? 0 : n
+      }
+    }
+  }
+
+  function scanOrphanImages() {
+    orphanCountProc.running = false
+    orphanCountProc.running = true
+  }
+
   Process {
     id: cleanupImagesProc
     command: [root.cleanupImagesScript]
+    onExited: root.scanOrphanImages()
   }
 
   OverlayWindow {
     id: panel
     shown: root.opened
-    WlrLayershell.namespace: "omarchy-clipboard"
+    WlrLayershell.namespace: "clipora"
 
     Rectangle {
       anchors.fill: parent
@@ -1292,14 +1441,11 @@ Item {
             root.shortcutsHelpOpen = !root.shortcutsHelpOpen
             event.accepted = true
           } else if (appAction === "switchTab") {
-            root.switchTab(root.activeTab === "history" ? "pinned" : "history")
+            root.switchTab(root.activeTab === "all" ? "pinned" : "all")
             event.accepted = true
           } else if (appAction === "switchPanel") {
             if (root.activePanel === "preview") root.commitEditorChanges()
             root.togglePanelFocus()
-            event.accepted = true
-          } else if (appAction === "tabHistory") {
-            root.switchTab("history")
             event.accepted = true
           } else if (appAction === "tabPinned") {
             root.switchTab("pinned")
@@ -1308,7 +1454,7 @@ Item {
             if (root.cursorActive) root.togglePinIndex(root.selectedIndex)
             event.accepted = true
           } else if (appAction === "startOcr") {
-            root.startOcr(true)
+            root.startOcr()
             event.accepted = true
           } else if (appAction === "openSettings") {
             root.openAdvancedSettings()
@@ -1317,6 +1463,12 @@ Item {
             if (root.handleEditorKey(event)) event.accepted = true
           } else if (appAction === "undoDelete") {
             if (root.pendingUndo) root.undoDelete()
+            event.accepted = true
+          } else if (appAction === "clearHistory") {
+            root.requestClearHistory()
+            event.accepted = true
+          } else if (appAction === "deleteEntry") {
+            if (root.cursorActive) root.removeDisplayIndex(root.selectedIndex)
             event.accepted = true
           } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_J) {
             root.select(1)
@@ -1345,12 +1497,6 @@ Item {
               } else if (event.text === "/" || event.text === "i") {
                 root.listSearchActive = true
                 handledVimList = true
-              } else if (event.text === "p" && root.cursorActive) {
-                root.togglePinIndex(root.selectedIndex)
-                handledVimList = true
-              } else if (event.text === "d" && root.cursorActive) {
-                root.removeDisplayIndex(root.selectedIndex)
-                handledVimList = true
               }
             }
             if (handledVimList) {
@@ -1358,17 +1504,11 @@ Item {
             } else if ((!root.vimMode || root.listSearchActive) && Util.editsFilter(event, root.filterText)) {
               root.setFilter(Util.editedFilter(event, root.filterText))
               event.accepted = true
-            } else if (appAction === "clearHistory") {
-              root.requestClearHistory()
-              event.accepted = true
-            } else if (appAction === "deleteEntry") {
-              root.removeDisplayIndex(root.selectedIndex)
-              event.accepted = true
             } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && !root.filterText && displayModel.count > 0) {
               root.focusPanel("preview")
               event.accepted = true
             } else if (event.key === Qt.Key_Left && event.modifiers === Qt.NoModifier && !root.filterText) {
-              var order = ["all", "history", "pinned"]
+              var order = ["all", "pinned"]
               var idx = order.indexOf(root.activeTab)
               root.switchTab(order[(idx + order.length - 1) % order.length])
               event.accepted = true
@@ -1484,7 +1624,6 @@ Item {
               Repeater {
                 model: [
                   { key: "all", label: "All", count: root.history.length },
-                  { key: "history", label: Commons.I18n.t("clipboard.history", "History"), count: root.historyCount },
                   { key: "pinned", label: Commons.I18n.t("clipboard.pinned", "Pinned"), count: root.pinnedCount }
                 ]
 
@@ -1584,7 +1723,38 @@ Item {
                   onExited: root.hideHoverTooltip()
                   onClicked: {
                     root.hideHoverTooltip()
-                    root.startOcr(true)
+                    root.startOcr()
+                  }
+                }
+              }
+
+              Rectangle {
+                id: themeHeaderBtn
+                width: Math.max(Style.space(34), root.headerHeight - Style.space(2))
+                height: Math.max(Style.space(34), root.headerHeight - Style.space(2))
+                radius: root.cornerRadius
+                color: themeBtnMouse.containsMouse ? root.selectedBackground : "transparent"
+                border.width: themeBtnMouse.containsMouse ? Style.normalBorderWidth : 0
+                border.color: Util.alpha(root.border, 0.35)
+
+                Text {
+                  anchors.centerIn: parent
+                  text: "◐"
+                  color: themeBtnMouse.containsMouse ? root.selectedText : root.foreground
+                  opacity: themeBtnMouse.containsMouse ? 1.0 : 0.85
+                  font.pixelSize: Style.space(16)
+                }
+
+                MouseArea {
+                  id: themeBtnMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onEntered: root.showHoverTooltip(themeHeaderBtn, "Theme: " + root.activeThemeColors.name + " (Click to cycle)")
+                  onExited: root.hideHoverTooltip()
+                  onClicked: {
+                    root.cycleTheme()
+                    root.showHoverTooltip(themeHeaderBtn, "Theme: " + root.activeThemeColors.name + " (Click to cycle)")
                   }
                 }
               }
@@ -2458,7 +2628,7 @@ Item {
                 { k: kb.global.ocrExtract || "Unbound", d: "Global: Screen OCR" },
                 { k: kb.app.switchPanel || "Tab", d: "Switch Left List ↔ Right Editor" },
                 { k: "↑ / ↓ / ← / →", d: "Navigate list, switch tabs (←), focus editor (→)" },
-                { k: kb.app.switchTab || "Ctrl+Tab", d: "Next Tab (All / History / Pinned)" },
+                { k: kb.app.switchTab || "Ctrl+Tab", d: "Switch Tab (All / Pinned)" },
                 { k: kb.app.togglePin || "Ctrl+P", d: "Pin / Unpin selected entry" },
                 { k: (kb.app.deleteEntry || "Delete") + " / " + (kb.app.undoDelete || "Ctrl+Z"), d: "Delete entry / Undo delete" },
                 { k: kb.app.startOcr || "Ctrl+O", d: "Screen Text Extraction (OCR)" },
@@ -2472,7 +2642,7 @@ Item {
                 list.push({ k: "dd yy p P x / u Ctrl+R", d: "Editor Vim: Delete / Yank / Paste / Undo / Redo" })
               } else {
                 list.push({ k: (kb.normal.undo || "Ctrl+Z") + " / " + (kb.normal.redo || "Ctrl+Shift+Z"), d: "Editor: Undo / Redo" })
-                list.push({ k: (kb.normal.copySelection || "Ctrl+C") + " / " + (kb.normal.paste || "Ctrl+V"), d: "Editor: Copy selection / Paste" })
+                list.push({ k: (kb.normal.copySelection || "Ctrl+C") + " / Ctrl+V, Ctrl+Shift+V", d: "Editor: Copy selection / Paste from clipboard" })
                 list.push({ k: (kb.normal.find || "Ctrl+F") + " / " + (kb.normal.findNext || "F3"), d: "Editor: Find in entry / Next match" })
               }
               return list
@@ -2537,7 +2707,7 @@ Item {
         anchors.topMargin: root.contentMargin + root.headerHeight + Style.space(6)
         anchors.rightMargin: root.contentMargin
         z: 18
-        width: Style.space(300)
+        width: Style.space(320)
         height: qsCol.implicitHeight + Style.space(28)
         radius: root.cornerRadius
         color: root.background
@@ -2587,6 +2757,93 @@ Item {
           Rectangle { width: parent.width; height: 1; color: Util.alpha(root.foreground, 0.1) }
 
           Item { width: 1; height: Style.space(10) }
+
+          // Section: Appearance & Theme
+          Text {
+            text: "THEME & APPEARANCE"
+            color: Util.alpha(root.selectedText, 0.6)
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.weight: Font.DemiBold
+            bottomPadding: Style.space(4)
+          }
+
+          Item {
+            width: parent.width
+            height: Style.space(36)
+            z: qsThemeDropdown._open ? 55 : 1
+
+            Text {
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              text: "Theme"
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+
+            SDropdown {
+              id: qsThemeDropdown
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              width: Style.space(120)
+              model: ThemeDefinitions.THEME_OPTIONS
+              currentValue: (root.settings.appearance && root.settings.appearance.theme) ? root.settings.appearance.theme : "dark"
+              onSelected: function(v) {
+                var next = SettingsStore.parseSettings(root.settings)
+                next.appearance.theme = v
+                root.applySettings(next)
+              }
+            }
+          }
+
+          Item {
+            width: parent.width
+            height: Style.space(28)
+
+            Text {
+              anchors.left: parent.left
+              anchors.verticalCenter: parent.verticalCenter
+              text: "Accent"
+              color: root.foreground
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.body
+            }
+
+            Row {
+              anchors.right: parent.right
+              anchors.verticalCenter: parent.verticalCenter
+              spacing: Style.space(6)
+
+              Repeater {
+                model: ThemeDefinitions.ACCENT_OPTIONS
+                Rectangle {
+                  required property var modelData
+                  readonly property bool isSelected: ((root.settings.appearance && root.settings.appearance.accentColor) ? root.settings.appearance.accentColor : "default") === modelData.val
+                  width: Style.space(18)
+                  height: Style.space(18)
+                  radius: width / 2
+                  color: modelData.val === "default" ? root.accent : modelData.hex
+                  border.width: isSelected ? 2 : 1
+                  border.color: isSelected ? root.foreground : Util.alpha(root.foreground, 0.25)
+
+                  MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                      var next = SettingsStore.parseSettings(root.settings)
+                      next.appearance.accentColor = modelData.val
+                      root.applySettings(next)
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          Item { width: 1; height: Style.space(6) }
+          Rectangle { width: parent.width; height: 1; color: Util.alpha(root.foreground, 0.08) }
+          Item { width: 1; height: Style.space(6) }
 
           // Section: Editor
           Text {

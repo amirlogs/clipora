@@ -5,17 +5,17 @@ const path = require("node:path")
 const fs = require("node:fs")
 const os = require("node:os")
 
-const ocrScript = path.join(__dirname, "..", "bin", "omarchy-clipboard-ocr")
+const ocrScript = path.join(__dirname, "..", "bin", "clipora-ocr")
 
-test("omarchy-clipboard-ocr reports missing language pack clearly", () => {
-  const res = spawnSync(ocrScript, ["--langs", "amh", "--image", "/nonexistent.png", "--no-copy"], {
+test("clipora-ocr reports missing language pack clearly", () => {
+  const res = spawnSync(ocrScript, ["--langs", "zzz", "--image", "/nonexistent.png", "--no-copy"], {
     encoding: "utf8"
   })
   assert.equal(res.status, 11)
-  assert.match(res.stderr, /Missing OCR language data: amh/)
+  assert.match(res.stderr, /Missing OCR language data: zzz/)
 })
 
-test("omarchy-clipboard-ocr extracts text from a rendered PNG using tesseract", () => {
+test("clipora-ocr extracts text from a rendered PNG using tesseract", () => {
   const tmpPng = path.join(os.tmpdir(), `ocr-test-${process.pid}.png`)
   try {
     execFileSync("magick", [
@@ -37,7 +37,7 @@ test("omarchy-clipboard-ocr extracts text from a rendered PNG using tesseract", 
   }
 })
 
-test("omarchy-clipboard-ocr handles blank image with exit code 3 (no text)", () => {
+test("clipora-ocr handles blank image with exit code 3 (no text)", () => {
   const tmpPng = path.join(os.tmpdir(), `ocr-blank-${process.pid}.png`)
   try {
     execFileSync("magick", ["-size", "120x60", "xc:white", tmpPng])

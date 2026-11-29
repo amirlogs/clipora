@@ -558,6 +558,22 @@ function pruneByAge(history, maxAgeHours, nowMs) {
   return next
 }
 
+function countOlderThanHours(history, maxAgeHours, nowMs) {
+  var values = Array.isArray(history) ? history : []
+  var hours = Number(maxAgeHours || 0)
+  if (!isFinite(hours) || hours <= 0) return 0
+  var ref = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now()
+  var cutoff = ref - hours * 3600 * 1000
+  var count = 0
+  for (var i = 0; i < values.length; i++) {
+    var e = values[i]
+    if (!e || e.pinned === true) continue
+    var ms = entryTimestampMs(e)
+    if (ms > 0 && ms < cutoff) count++
+  }
+  return count
+}
+
 function pruneBeforeDate(history, cutoffIsoOrMs) {
   var values = Array.isArray(history) ? history : []
   var cutoff = typeof cutoffIsoOrMs === "number" ? cutoffIsoOrMs : Date.parse(String(cutoffIsoOrMs || ""))
@@ -625,6 +641,7 @@ if (typeof module !== "undefined") {
     formatBytes: formatBytes,
     highlightText: highlightText,
     pruneByAge: pruneByAge,
+    countOlderThanHours: countOlderThanHours,
     pruneBeforeDate: pruneBeforeDate,
     pruneInRange: pruneInRange
   }

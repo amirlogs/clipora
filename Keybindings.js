@@ -12,8 +12,7 @@ function defaultConfig() {
     app: {
       switchPanel: "Tab",
       switchTab: "Ctrl+Tab",
-      tabHistory: "Alt+1",
-      tabPinned: "Alt+2",
+      tabPinned: "Alt+1",
       togglePin: "Ctrl+P",
       deleteEntry: "Delete",
       clearHistory: "Shift+Delete",

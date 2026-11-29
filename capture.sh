@@ -19,7 +19,7 @@ if [[ -d "$SCRIPT_DIR/vendor/perl5/usr/share/perl5/vendor_perl" ]]; then
   export PERL5LIB="$SCRIPT_DIR/vendor/perl5/usr/share/perl5/vendor_perl:${PERL5LIB:-}"
 fi
 
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/clipora"
 IMAGE_DIR="$STATE_DIR/clipboard-images"
 mkdir -p "$IMAGE_DIR"
 chmod 700 "$STATE_DIR" "$IMAGE_DIR" 2>/dev/null || true
@@ -102,7 +102,7 @@ emit_image() {
     --arg hash "$hash" \
     --arg source "$source" \
     --arg created "$created" \
-    --arg captured_at "$(LC_TIME="$(omarchy-language locale 2>/dev/null)" date +'%A %H:%M')" \
+    --arg captured_at "$(date +'%A %H:%M')" \
     --argjson bytes "$bytes" \
     '{type:"image", mime:$mime, path:$path, hash:$hash, bytes:$bytes, source:$source, createdAt:$created, capturedAt:$captured_at}'
 }

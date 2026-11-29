@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Clipora Daemon
+Comment=Clipora Clipboard Daemon for Wayland / COSMIC
+Exec=clipora --daemon
+Terminal=false
+Type=Application
+X-GNOME-Autostart-enabled=true

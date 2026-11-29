@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "$REAL_SOURCE")/.." && pwd)"
 ACTION="${1:-toggle}"
 
 export QML_IMPORT_PATH="$SCRIPT_DIR:$SCRIPT_DIR/vendor/usr/lib64/qt6/qml:${QML_IMPORT_PATH:-}"
-export OMARCHY_CLIPBOARD_PATH="$SCRIPT_DIR"
+export CLIPORA_PATH="$SCRIPT_DIR"
 export PATH="$HOME/.local/bin:$SCRIPT_DIR/vendor/usr/bin:$PATH"
 
 if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
@@ -15,14 +15,13 @@ if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
 fi
 
 CONFIG_FILE="$SCRIPT_DIR/main.qml"
-LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/omarchy-clipboard-$(id -u).lock"
 
 ipc() {
-  quickshell ipc -p "$CONFIG_FILE" call clipboard "$1" 2>/dev/null
+  quickshell ipc -p "$CONFIG_FILE" call clipora "$1" 2>/dev/null
 }
 
 running() {
-  quickshell ipc -p "$CONFIG_FILE" call clipboard status >/dev/null 2>&1
+  quickshell ipc -p "$CONFIG_FILE" call clipora status >/dev/null 2>&1
 }
 
 start_daemon_bg() {
@@ -65,7 +64,7 @@ case "$ACTION" in
     if ipc startOcr >/dev/null 2>&1; then
       exit 0
     fi
-    exec "$SCRIPT_DIR/bin/omarchy-clipboard-ocr"
+    exec "$SCRIPT_DIR/bin/clipora-ocr"
     ;;
   open-ocr)
     if ipc openAndOcr >/dev/null 2>&1; then
@@ -75,15 +74,21 @@ case "$ACTION" in
     wait_for_daemon || true
     ipc openAndOcr >/dev/null 2>&1 || true
     ;;
+  settings|open-settings)
+    if ipc openSettings >/dev/null 2>&1; then
+      exit 0
+    fi
+    start_daemon_bg
+    wait_for_daemon || true
+    ipc openSettings >/dev/null 2>&1 || true
+    ;;
   kill|stop)
     ipc close >/dev/null 2>&1 || true
     quickshell kill -p "$CONFIG_FILE" 2>/dev/null || true
-    # Watchers use pdeathsig, so they normally die with the shell; this is a
-    # fallback for a watcher orphaned by an older build.
     pkill -f "wl-paste .*--watch .*capture\\.sh" 2>/dev/null || true
     ;;
   *)
-    echo "Usage: omarchy-clipboard [toggle|open|close|status|daemon|kill]"
+    echo "Usage: clipora [toggle|open|close|settings|status|daemon|kill|ocr|open-ocr]"
     exit 1
     ;;
 esac

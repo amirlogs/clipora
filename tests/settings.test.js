@@ -12,11 +12,11 @@ test("parseSettings handles invalid JSON and clamps invalid numbers safely", () 
     appearance: { backgroundOpacity: 0.1, cornerRadius: 99 },
     editor: { vimMode: true, normalCursorStyle: "underline", insertCursorStyle: "block", cursorStyle: "line", fontSize: 50 }
   }))
-  assert.equal(clamped.general.defaultTab, "history")
+  assert.equal(clamped.general.defaultTab, "all")
   assert.equal(clamped.general.closeOnCopy, false)
   assert.equal(clamped.clipboard.historyLimit, -1)
   assert.equal(clamped.clipboard.autoCleanupHours, 0)
-  assert.equal(clamped.appearance.backgroundOpacity, 0.65)
+  assert.equal(clamped.appearance.backgroundOpacity, 0.50)
   assert.equal(clamped.appearance.cornerRadius, 24)
   assert.equal(clamped.editor.vimMode, true)
   assert.equal(clamped.editor.normalCursorStyle, "underline")
@@ -30,7 +30,7 @@ test("serializeSettings round-trips valid settings", () => {
   s.editor.vimMode = true
   s.editor.normalCursorStyle = "line"
   s.editor.insertCursorStyle = "underline"
-  s.ocr.languages = "eng+amh"
+  s.ocr.languages = "eng"
   const round = S.parseSettings(S.serializeSettings(s))
   assert.deepEqual(round, s)
 })
@@ -61,3 +61,36 @@ test("autoPaste defaults to false and validates boolean", () => {
   }))
   assert.equal(invalid.general.autoPaste, false)
 })
+
+test("appearance theme, accent, and scrimOpacity validate and clamp properly", () => {
+  const T = require("../ThemeDefinitions.js")
+  const def = S.defaultSettings()
+  assert.equal(def.appearance.theme, "dark")
+  assert.equal(def.appearance.accentColor, "default")
+  assert.equal(def.appearance.scrimOpacity, 0.45)
+
+  const custom = S.parseSettings({
+    appearance: {
+      theme: "nord",
+      accentColor: "teal",
+      backgroundOpacity: 0.85,
+      scrimOpacity: 0.60,
+      cornerRadius: 18
+    }
+  })
+  assert.equal(custom.appearance.theme, "nord")
+  assert.equal(custom.appearance.accentColor, "teal")
+  assert.equal(custom.appearance.backgroundOpacity, 0.85)
+  assert.equal(custom.appearance.scrimOpacity, 0.60)
+  assert.equal(custom.appearance.cornerRadius, 18)
+
+  const resolved = T.resolveColors(custom.appearance, true, "#123456")
+  assert.equal(resolved.name, "Nord Frost")
+  assert.equal(resolved.accent, "#88c0d0")
+  assert.equal(resolved.background, "#242933")
+
+  // Catppuccin with default accent
+  const cat = T.resolveColors({ theme: "catppuccin", accentColor: "default" }, true, "")
+  assert.equal(cat.accent, "#cba6f7")
+})
+

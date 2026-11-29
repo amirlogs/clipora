@@ -22,6 +22,9 @@ Item {
   z: _open ? 1000 : 1
 
   on_OpenChanged: {
+    if (root._open) {
+      Qt.callLater(function() { popup.forceActiveFocus() })
+    }
     var p = root.parent
     var depth = 0
     while (p && depth < 5) {
@@ -90,6 +93,10 @@ Item {
   Rectangle {
     id: popup
     visible: root._open
+    focus: root._open
+    onActiveFocusChanged: {
+      if (!activeFocus && root._open) root._open = false
+    }
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: parent.bottom

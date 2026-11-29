@@ -47,11 +47,9 @@ Item {
   Item {
     id: controlSlot
     anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    implicitWidth: childrenRect.width
-    implicitHeight: childrenRect.height
-    width: implicitWidth
-    height: implicitHeight
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    width: childrenRect.width
     opacity: root.disabled ? 0.38 : 1.0
     enabled: !root.disabled
     z: 2

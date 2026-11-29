@@ -264,15 +264,15 @@ QtObject {
 
   // ---------------------------------------------------------- typography
   //
-  // `fontFamily` defaults to "monospace" so the bar and every qs.Ui
-  // component follows the fontconfig alias `omarchy-font-set` writes.
+  // `fontFamily` defaults to "monospace" so every UI component
+  // follows the system fontconfig alias.
   // Themes can override per-token via [font] in shell.toml, but the
   // family stays system-wide.
   property string fontFamily: "monospace"
 
   // The concrete family `monospace` resolves to right now, e.g.
   // "JetBrainsMono Nerd Font". Bind `font.family` to `fontFamily` (so the
-  // alias path keeps working when the user runs `omarchy font set`), but
+  // alias path keeps working when system fonts change), but
   // read `resolvedFontFamily` when you want to *display* what's drawing.
   property string resolvedFontFamily: "monospace"
 
@@ -311,12 +311,12 @@ QtObject {
     return fallback
   }
 
-  // The menu, polkit, emojis, and clipboard surfaces honor an
-  // OMARCHY_MENU_FONT override for users who want a different family on the
+  // The menu, polkit, emojis, and clipboard surfaces honor a
+  // CLIPORA_MENU_FONT override for users who want a different family on the
   // summoned popups than on the bar. Resolved once at startup; an empty env
   // value falls back to the shared fontconfig alias.
   readonly property string menuFontFamily: {
-    var override = Quickshell.env("OMARCHY_MENU_FONT")
+    var override = Quickshell.env("CLIPORA_MENU_FONT")
     return (override && override.length > 0) ? override : fontFamily
   }
 
@@ -357,9 +357,8 @@ QtObject {
     readonly property int statusSlot:     root.barToken("status-slot",     21)
   }
 
-  // Off with Hyprland's own animations, as `omarchy toggle animations` turns
-  // them off for machines that render on the CPU. Every shell animation runs
-  // for Style.duration(ms), which is then 0, so nothing is drawn in between.
+  // Respect reduce-motion preferences for accessibility or low-power rendering.
+  // Every shell animation runs for Style.duration(ms), which is 0 when reduced.
   property bool reduceMotion: false
 
   function duration(ms) {
@@ -463,9 +462,8 @@ QtObject {
     styleOverrides = styleOut
   }
 
-  // Resolve the fontconfig alias to a concrete family name. `omarchy font
-  // set <name>` rewrites ~/.config/fontconfig/fonts.conf and restarts the
-  // shell, but rerun on file change anyway so manual edits propagate too.
+  // Resolve the fontconfig alias to a concrete family name.
+  // Re-run on fonts.conf change so manual edits propagate live.
   function resolveFontFamily() {
     fcMatchProc.running = true
   }
@@ -491,10 +489,6 @@ QtObject {
     onLoadFailed: root.resolveFontFamily()
   }
 
-  // Re-poll Hyprland a beat after either input file changes. Hyprland's
-  // auto-reload runs asynchronously when its sourced .lua files change,
-  // so racing it with an immediate hyprctl gives the old value. 200ms is
-  // generous enough for Hyprland to settle without being user-visible.
   property Timer refreshTimer: Timer {
     id: refreshTimer
     interval: 200
@@ -502,11 +496,8 @@ QtObject {
     onTriggered: root.refresh()
   }
 
-  // `omarchy toggle window-gaps` creates/removes this flag file. Hyprland
-  // reloads its config when sourced files change, then hyprctl reflects
-  // the new effective value.
   property FileView windowNoGapsToggle: FileView {
-    path: Quickshell.env("HOME") + "/.local/state/omarchy/toggles/hypr/window-no-gaps.lua"
+    path: Quickshell.env("HOME") + "/.local/state/clipora/toggles/window-no-gaps.lua"
     watchChanges: true
     printErrors: false
     onFileChanged: refreshTimer.restart()

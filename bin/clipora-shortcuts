@@ -1,18 +1,45 @@
 #!/usr/bin/env bash
 # Syncs global shortcuts (openClipboard, ocrExtract, clipboardAndOcr) from
-# ~/.config/omarchy-clipboard/keybindings.json into COSMIC custom shortcuts,
+# ~/.config/clipora/keybindings.json into COSMIC custom shortcuts,
 # and supports listing/overriding external COSMIC shortcut conflicts.
 
 set -euo pipefail
 
-SHORTCUTS_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom"
-KB_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy-clipboard/keybindings.json"
-BIN_PATH="$HOME/.local/bin/omarchy-clipboard"
+SHORTCUTS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/cosmic/com.system76.CosmicSettings.Shortcuts/v1"
+SHORTCUTS_FILE="$SHORTCUTS_DIR/custom"
+KB_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/clipora/keybindings.json"
+BIN_PATH="$HOME/.local/bin/clipora"
 
-[[ -f $SHORTCUTS_FILE ]] || {
-  [[ "${1:-}" == "--list-external" ]] && echo "[]"
-  exit 0
-}
+if [[ ! -d "$SHORTCUTS_DIR" ]]; then
+  if [[ "${1:-}" == "--list-external" ]]; then
+    echo "[]"
+    exit 0
+  fi
+  mkdir -p "$SHORTCUTS_DIR" 2>/dev/null || {
+    echo "Permission denied creating COSMIC shortcuts directory: $SHORTCUTS_DIR" >&2
+    exit 2
+  }
+fi
+
+if [[ ! -f "$SHORTCUTS_FILE" ]]; then
+  if [[ "${1:-}" == "--list-external" ]]; then
+    echo "[]"
+    exit 0
+  fi
+  if [[ ! -w "$SHORTCUTS_DIR" ]]; then
+    echo "Permission denied creating COSMIC shortcuts file in $SHORTCUTS_DIR" >&2
+    exit 2
+  fi
+  printf '{\n}\n' > "$SHORTCUTS_FILE" || {
+    echo "Failed to create COSMIC shortcuts file: $SHORTCUTS_FILE" >&2
+    exit 2
+  }
+fi
+
+if [[ "${1:-}" != "--list-external" && ! -w "$SHORTCUTS_FILE" ]]; then
+  echo "Permission denied writing COSMIC shortcuts file: $SHORTCUTS_FILE" >&2
+  exit 2
+fi
 
 python3 - "$SHORTCUTS_FILE" "$KB_FILE" "$BIN_PATH" "$@" <<'PY'
 import json, os, re, shutil, sys
@@ -47,10 +74,9 @@ while i < len(args):
     i += 1
 
 MANAGED_DESCS = {
-    "Omarchy Clipboard",
-    "COSMIC Clipboard",
-    "COSMIC Clipboard OCR",
-    "COSMIC Clipboard + OCR",
+    "Clipora",
+    "Clipora OCR",
+    "Clipora + OCR",
 }
 
 ENTRY_RE = re.compile(
@@ -76,8 +102,12 @@ def to_ron_key(k):
         return k.lower()
     return k
 
-with open(shortcuts_path, "r") as f:
-    raw = f.read()
+try:
+    with open(shortcuts_path, "r") as f:
+        raw = f.read()
+except OSError as e:
+    print(f"Cannot read COSMIC shortcuts file ({shortcuts_path}): {e}", file=sys.stderr)
+    sys.exit(2)
 
 if mode == "list":
     ext = []
@@ -94,7 +124,11 @@ if mode == "list":
     sys.exit(0)
 
 # Sync mode
-shutil.copy2(shortcuts_path, shortcuts_path + ".bak")
+try:
+    shutil.copy2(shortcuts_path, shortcuts_path + ".bak")
+except OSError as e:
+    print(f"Cannot write backup in COSMIC shortcuts directory: {e}", file=sys.stderr)
+    sys.exit(2)
 
 g = {}
 if os.path.isfile(kb_path):
@@ -108,9 +142,9 @@ for k, v in cli_combos.items():
     g[k] = v
 
 actions = [
-    ("COSMIC Clipboard", g.get("openClipboard", "Super+V"), f"{bin_path} toggle"),
-    ("COSMIC Clipboard OCR", g.get("ocrExtract", "Super+Shift+S"), f"{bin_path} ocr"),
-    ("COSMIC Clipboard + OCR", g.get("clipboardAndOcr", ""), f"{bin_path} open-ocr"),
+    ("Clipora", g.get("openClipboard", "Super+V"), f"{bin_path} toggle"),
+    ("Clipora OCR", g.get("ocrExtract", ""), f"{bin_path} ocr"),
+    ("Clipora + OCR", g.get("clipboardAndOcr", ""), f"{bin_path} open-ocr"),
 ]
 
 norm_overrides = {c.lower() for c in override_combos}
@@ -159,6 +193,10 @@ raw = raw.rstrip()
 if raw.endswith("}") and entries:
     raw = raw[:-1].rstrip() + "\n" + "\n".join(entries) + "\n}\n"
 
-with open(shortcuts_path, "w") as f:
-    f.write(raw)
+try:
+    with open(shortcuts_path, "w") as f:
+        f.write(raw)
+except OSError as e:
+    print(f"Cannot write COSMIC shortcuts file ({shortcuts_path}): {e}", file=sys.stderr)
+    sys.exit(2)
 PY

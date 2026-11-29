@@ -4,7 +4,7 @@ function defaultSettings() {
   return {
     version: 1,
     general: {
-      defaultTab: "history",       // "history" | "pinned" | "all"
+      defaultTab: "all",           // "all" | "pinned"
       closeOnCopy: true,
       autoPaste: false
     },
@@ -25,19 +25,25 @@ function defaultSettings() {
     },
     ocr: {
       enabled: true,
-      languages: "eng"             // "eng" | "amh" | "eng+amh"
+      languages: "eng"
     },
     appearance: {
-      backgroundOpacity: 0.94,     // 0.65 .. 1.0
-      cornerRadius: 12             // 0 | 8 | 12 | 16
+      theme: "dark",               // "system" | "dark" | "oled" | "light" | "catppuccin" | "nord" | "dracula"
+      accentColor: "default",      // "default" | "purple" | "blue" | "teal" | "green" | "amber" | "coral"
+      backgroundOpacity: 0.94,     // 0.50 .. 1.0
+      scrimOpacity: 0.45,          // 0.0 .. 0.85
+      cornerRadius: 12             // 0 | 6 | 12 | 18 | 24
     }
   }
 }
 
-function clampOpacity(v) {
+function clampOpacity(v, min, max, defaultVal) {
   var n = Number(v)
-  if (!isFinite(n)) return 0.94
-  return Math.max(0.65, Math.min(1.0, Math.round(n * 100) / 100))
+  var lo = typeof min === "number" ? min : 0.50
+  var hi = typeof max === "number" ? max : 1.0
+  var def = typeof defaultVal === "number" ? defaultVal : 0.94
+  if (!isFinite(n)) return def
+  return Math.max(lo, Math.min(hi, Math.round(n * 100) / 100))
 }
 
 function validateLimit(v) {
@@ -61,7 +67,7 @@ function parseSettings(raw) {
     if (!obj || typeof obj !== "object") return d
 
     if (obj.general && typeof obj.general === "object") {
-      if (obj.general.defaultTab === "history" || obj.general.defaultTab === "pinned" || obj.general.defaultTab === "all") {
+      if (obj.general.defaultTab === "all" || obj.general.defaultTab === "pinned") {
         d.general.defaultTab = obj.general.defaultTab
       }
       if (typeof obj.general.closeOnCopy === "boolean") d.general.closeOnCopy = obj.general.closeOnCopy
@@ -94,12 +100,24 @@ function parseSettings(raw) {
     if (obj.ocr && typeof obj.ocr === "object") {
       if (typeof obj.ocr.enabled === "boolean") d.ocr.enabled = obj.ocr.enabled
       if (typeof obj.ocr.languages === "string" && obj.ocr.languages.trim().length > 0) {
-        d.ocr.languages = obj.ocr.languages.trim()
+        var langs = obj.ocr.languages.trim()
+        d.ocr.languages = (langs === "amh" || langs === "eng+amh") ? "eng" : langs
       }
     }
     if (obj.appearance && typeof obj.appearance === "object") {
+      var validThemes = ["system", "dark", "oled", "light", "catppuccin", "nord", "dracula"]
+      if (typeof obj.appearance.theme === "string" && validThemes.indexOf(obj.appearance.theme.toLowerCase()) >= 0) {
+        d.appearance.theme = obj.appearance.theme.toLowerCase()
+      }
+      var validAccents = ["default", "purple", "blue", "teal", "green", "amber", "coral"]
+      if (typeof obj.appearance.accentColor === "string" && validAccents.indexOf(obj.appearance.accentColor.toLowerCase()) >= 0) {
+        d.appearance.accentColor = obj.appearance.accentColor.toLowerCase()
+      }
       if (obj.appearance.backgroundOpacity !== undefined) {
-        d.appearance.backgroundOpacity = clampOpacity(obj.appearance.backgroundOpacity)
+        d.appearance.backgroundOpacity = clampOpacity(obj.appearance.backgroundOpacity, 0.50, 1.0, 0.94)
+      }
+      if (obj.appearance.scrimOpacity !== undefined) {
+        d.appearance.scrimOpacity = clampOpacity(obj.appearance.scrimOpacity, 0.0, 0.85, 0.45)
       }
       if (obj.appearance.cornerRadius !== undefined) {
         var cr = Number(obj.appearance.cornerRadius)

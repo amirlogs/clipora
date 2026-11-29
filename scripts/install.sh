@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_SLUG="amirlogs/cosmic-omarchy-clipboard"
-RELEASE_INSTALL_DIR="$HOME/.local/share/cosmic-omarchy-clipboard"
+REPO_SLUG="amirlogs/clipora"
+RELEASE_INSTALL_DIR="$HOME/.local/share/clipora"
 FROM_RELEASE=false
 WITH_SHORTCUT=false
 NO_START=false
@@ -34,14 +34,14 @@ EOF
   esac
 done
 
-echo "==> Installing Omarchy Clipboard for COSMIC Desktop..."
+echo "==> Installing Clipora for COSMIC Desktop..."
 
 # Detect whether we are running from an existing local checkout
 SCRIPT_SOURCE="${BASH_SOURCE[0]:-}"
 LOCAL_REPO_DIR=""
 if [[ -n "$SCRIPT_SOURCE" && -f "$SCRIPT_SOURCE" ]]; then
   CANDIDATE_DIR="$(cd "$(dirname "$SCRIPT_SOURCE")/.." && pwd)"
-  if [[ -f "$CANDIDATE_DIR/main.qml" && -x "$CANDIDATE_DIR/bin/omarchy-clipboard" ]]; then
+  if [[ -f "$CANDIDATE_DIR/main.qml" && -x "$CANDIDATE_DIR/bin/clipora" ]]; then
     LOCAL_REPO_DIR="$CANDIDATE_DIR"
   fi
 fi
@@ -57,9 +57,9 @@ if [[ "$FROM_RELEASE" == "true" || -z "$LOCAL_REPO_DIR" ]]; then
   fi
 
   if [[ "$VERSION" == "latest" ]]; then
-    TARBALL_URL="https://github.com/$REPO_SLUG/releases/latest/download/cosmic-omarchy-clipboard.tar.gz"
+    TARBALL_URL="https://github.com/$REPO_SLUG/releases/latest/download/clipora.tar.gz"
   else
-    TARBALL_URL="https://github.com/$REPO_SLUG/releases/download/$VERSION/cosmic-omarchy-clipboard.tar.gz"
+    TARBALL_URL="https://github.com/$REPO_SLUG/releases/download/$VERSION/clipora.tar.gz"
   fi
 
   TMP_DIR="$(mktemp -d)"
@@ -72,7 +72,6 @@ if [[ "$FROM_RELEASE" == "true" || -z "$LOCAL_REPO_DIR" ]]; then
   mkdir -p "$RELEASE_INSTALL_DIR"
   tar -xzf "$TMP_DIR/release.tar.gz" -C "$RELEASE_INSTALL_DIR"
 
-  # Support archives with a single top-level directory or flat layout
   if [[ ! -f "$RELEASE_INSTALL_DIR/main.qml" ]]; then
     SUBDIR="$(find "$RELEASE_INSTALL_DIR" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
     if [[ -n "$SUBDIR" && -f "$SUBDIR/main.qml" ]]; then
@@ -88,16 +87,16 @@ fi
 
 # 1. Install / Link launcher binary
 mkdir -p "$HOME/.local/bin"
-chmod +x "$INSTALL_DIR/bin/omarchy-clipboard" "$INSTALL_DIR/bin/omarchy-clipboard-"* "$INSTALL_DIR/capture.sh"
-ln -sf "$INSTALL_DIR/bin/omarchy-clipboard" "$HOME/.local/bin/omarchy-clipboard"
+chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"* "$INSTALL_DIR/capture.sh"
+ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
 
 # 2. Install desktop application launcher
 mkdir -p "$HOME/.local/share/applications"
-cp "$INSTALL_DIR/assets/omarchy-clipboard.desktop" "$HOME/.local/share/applications/omarchy-clipboard.desktop"
+cp "$INSTALL_DIR/assets/clipora.desktop" "$HOME/.local/share/applications/clipora.desktop"
 
 # 3. Install autostart entry
 mkdir -p "$HOME/.config/autostart"
-cp "$INSTALL_DIR/assets/omarchy-clipboard-autostart.desktop" "$HOME/.config/autostart/omarchy-clipboard.desktop"
+cp "$INSTALL_DIR/assets/clipora-autostart.desktop" "$HOME/.config/autostart/clipora.desktop"
 
 # 4. Optional COSMIC global shortcut (never forced)
 configure_cosmic_shortcut() {
@@ -107,29 +106,9 @@ configure_cosmic_shortcut() {
 
   echo "==> Configuring optional COSMIC shortcut (Super + V)..."
   cp "$cosmic_file" "$cosmic_file.bak"
-  if grep -q 'key: "v"' "$cosmic_file" && grep -q 'Super' "$cosmic_file"; then
-    sed -i 's|Spawn(".*clippy.*")|Spawn("'"$HOME"'/.local/bin/omarchy-clipboard toggle")|g' "$cosmic_file"
-    sed -i 's|Spawn(".*clipboard.*")|Spawn("'"$HOME"'/.local/bin/omarchy-clipboard toggle")|g' "$cosmic_file"
-  else
-    python3 - "$cosmic_file" "$HOME/.local/bin/omarchy-clipboard toggle" <<'PY'
-import sys
-path, cmd = sys.argv[1:3]
-with open(path, "r") as f:
-    content = f.read().rstrip()
-if content.endswith("}"):
-    entry = f'''    (
-        modifiers: [
-            Super,
-        ],
-        key: "v",
-        description: Some("COSMIC Clipboard"),
-    ): Spawn("{cmd}"),
-}}'''
-    content = content[:-1].rstrip() + "\n" + entry
-    with open(path, "w") as f:
-        f.write(content + "\n")
-PY
-  fi
+  "$INSTALL_DIR/bin/clipora-shortcuts" --open "Super+V" || {
+    echo "Warning: Could not update COSMIC shortcuts (check permissions on $cosmic_file)." >&2
+  }
 }
 
 if [[ "$WITH_SHORTCUT" == "true" ]]; then
@@ -139,7 +118,7 @@ elif [[ -t 0 && -d "$HOME/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v
   if [[ "$reply" =~ ^[Yy]$ ]]; then
     configure_cosmic_shortcut
   else
-    echo "==> Skipping global shortcut configuration. You can set any shortcut in Clipboard Settings -> Keyboard & Shortcuts or COSMIC Settings."
+    echo "==> Skipping global shortcut configuration. You can set any shortcut in Clipora Settings -> Keyboard & Shortcuts or COSMIC Settings."
   fi
 else
   echo "==> Skipping global shortcut configuration (pass --with-shortcut to set Super + V, or configure it in Settings)."
@@ -147,11 +126,11 @@ fi
 
 # 5. Start / Restart background daemon (without opening the overlay)
 if [[ "$NO_START" != "true" ]]; then
-  echo "==> Starting Omarchy Clipboard daemon..."
-  "$INSTALL_DIR/bin/omarchy-clipboard" kill >/dev/null 2>&1 || true
-  setsid "$INSTALL_DIR/bin/omarchy-clipboard" --daemon >/dev/null 2>&1 </dev/null &
+  echo "==> Starting Clipora daemon..."
+  "$INSTALL_DIR/bin/clipora" kill >/dev/null 2>&1 || true
+  setsid "$INSTALL_DIR/bin/clipora" --daemon >/dev/null 2>&1 </dev/null &
   for _ in {1..20}; do
-    "$INSTALL_DIR/bin/omarchy-clipboard" status >/dev/null 2>&1 && break
+    "$INSTALL_DIR/bin/clipora" status >/dev/null 2>&1 && break
     sleep 0.1
   done
 fi
@@ -161,4 +140,4 @@ if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1; 
   echo "Tip: For Screen OCR support, install tesseract (+ language pack), grim, and slurp:"
   echo "     Fedora: sudo dnf install -y tesseract tesseract-langpack-eng grim slurp"
 fi
-echo "Run 'omarchy-clipboard toggle' (or bind it to your preferred shortcut) to open."
+echo "Run 'clipora toggle' (or bind it to your preferred shortcut) to open."

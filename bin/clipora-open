@@ -1,12 +1,12 @@
 #!/bin/bash
 
-# omarchy:summary=Open a clipboard history entry
-# omarchy:group=clipboard
-# omarchy:args=--history-index <index>
-# omarchy:hidden=true
+# clipora:summary=Open a clipboard history entry
+# clipora:group=clipboard
+# clipora:args=--history-index <index>
 
 history_index=""
-history_path="$HOME/.local/state/omarchy/clipboard-history.json"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+history_path="$state_home/clipora/clipboard-history.json"
 
 while (( $# > 0 )); do
   case "$1" in
@@ -15,7 +15,7 @@ while (( $# > 0 )); do
       shift 2
       ;;
     *)
-      echo "Usage: omarchy-clipboard-open --history-index <index>" >&2
+      echo "Usage: clipora-open --history-index <index>" >&2
       exit 1
       ;;
   esac
@@ -48,7 +48,7 @@ open_text() {
     exec xdg-open "$url"
   fi
 
-  open_dir="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/clipboard-open"
+  open_dir="${XDG_STATE_HOME:-$HOME/.local/state}/clipora/clipboard-open"
   mkdir -p "$open_dir"
   open_file=$(mktemp --tmpdir="$open_dir" clipboard.XXXXXX.txt) || exit 1
   printf '%s' "$text" >"$open_file"

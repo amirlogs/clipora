@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "omarchy.clipboard",
-  "name": "Clipboard",
+  "id": "clipora",
+  "name": "Clipora",
   "version": "1.0.0",
-  "author": "Omarchy",
-  "description": "A clipboard manager to view and paste history",
+  "author": "Amir Ali",
+  "description": "A Wayland clipboard manager to view, edit, and paste history",
   "kinds": [
     "overlay"
   ],

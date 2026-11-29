@@ -1,10 +1,9 @@
 #!/bin/bash
 
-# omarchy:summary=Copy text to the clipboard and type or paste it
-# omarchy:group=clipboard
-# omarchy:args=[--shift-insert|--universal] [--copy-only] [--history-index <index>|<text>]
-# omarchy:examples=omarchy clipboard paste text "hello" | omarchy clipboard paste text --shift-insert "hello"
-# omarchy:hidden=true
+# clipora:summary=Copy text to the clipboard and type or paste it
+# clipora:group=clipboard
+# clipora:args=[--shift-insert|--universal] [--copy-only] [--history-index <index>|<text>]
+# clipora:examples=clipora paste text "hello" | clipora paste text --shift-insert "hello"
 
 use_shift_insert=false
 use_universal=false
@@ -37,7 +36,8 @@ while (( $# > 0 )); do
 done
 
 copy_history_entry() {
-  local history_path="$HOME/.local/state/omarchy/clipboard-history.json"
+  local state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+  local history_path="$state_home/clipora/clipboard-history.json"
 
   [[ $history_index =~ ^[0-9]+$ ]] || exit
   [[ -r $history_path ]] || exit

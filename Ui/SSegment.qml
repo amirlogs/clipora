@@ -2,7 +2,7 @@ import QtQuick
 import qs.Commons as Commons
 import qs.Commons
 
-// Segmented exclusive-choice control.
+// Segmented exclusive-choice control (COSMIC / Pill style).
 // model: array of { val, label }
 // currentValue: the selected val
 // signal selected(val)
@@ -13,72 +13,77 @@ Item {
   property var currentValue: null
   signal selected(var val)
 
-  implicitHeight: Style.space(28)
-  implicitWidth: row.implicitWidth
+  implicitHeight: Style.space(32)
+  implicitWidth: track.implicitWidth
   width: implicitWidth
   height: implicitHeight
 
-  Row {
-    id: row
-    height: parent.height
-    spacing: 0
+  Rectangle {
+    id: track
+    anchors.fill: parent
+    radius: Math.max(6, Style.space(6))
+    color: Util.alpha(Commons.Color.foreground, 0.06)
+    border.width: 1
+    border.color: Util.alpha(Commons.Color.foreground, 0.14)
+    implicitWidth: row.implicitWidth + Style.space(6)
 
-    Repeater {
-      model: root.model
-      delegate: Item {
-        required property var modelData
-        required property int index
+    Row {
+      id: row
+      anchors.fill: parent
+      anchors.margins: Style.space(3)
+      spacing: 0
 
-        readonly property bool isActive: root.currentValue === modelData.val
-        readonly property bool isFirst: index === 0
-        readonly property bool isLast: index === root.model.length - 1
+      Repeater {
+        model: root.model
+        delegate: Item {
+          required property var modelData
+          required property int index
 
-        width: segText.implicitWidth + Style.space(16)
-        height: row.height
+          readonly property bool isActive: root.currentValue === modelData.val
+          readonly property bool nextIsActive: (index + 1 < root.model.length) && (root.currentValue === root.model[index + 1].val)
 
-        Rectangle {
-          anchors.fill: parent
-          color: isActive ? Util.alpha(Commons.Color.accent, 0.22) : Util.alpha(Commons.Color.foreground, 0.07)
-          border.width: 1
-          border.color: isActive ? Util.alpha(Commons.Color.accent, 0.5) : Util.alpha(Commons.Color.foreground, 0.18)
+          width: segText.implicitWidth + Style.space(20)
+          height: row.height
 
-          // Corner radius only on first/last
-          radius: (isFirst || isLast) ? Math.max(4, Style.space(5)) : 0
-
-          // Clip the unwanted corners for first/last
+          // Floating active pill or subtle hover surface
           Rectangle {
-            visible: isFirst && !isLast
+            anchors.fill: parent
+            radius: Math.max(4, Style.space(4))
+            color: isActive
+              ? Util.alpha(Commons.Color.accent, 0.22)
+              : (segMouse.containsMouse ? Util.alpha(Commons.Color.foreground, 0.08) : "transparent")
+            border.width: isActive ? 1 : 0
+            border.color: isActive ? Util.alpha(Commons.Color.accent, 0.55) : "transparent"
+          }
+
+          // Inset hairline divider between adjacent inactive segments
+          Rectangle {
+            visible: !isActive && !nextIsActive && (index < root.model.length - 1)
             anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: parent.radius
-            color: parent.color
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: Math.max(Style.space(12), parent.height - Style.space(10))
+            color: Util.alpha(Commons.Color.foreground, 0.15)
           }
-          Rectangle {
-            visible: isLast && !isFirst
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            width: parent.radius
-            color: parent.color
+
+          Text {
+            id: segText
+            anchors.centerIn: parent
+            text: modelData.label
+            color: isActive ? Commons.Color.accent : Commons.Color.foreground
+            opacity: isActive ? 1.0 : (segMouse.containsMouse ? 0.9 : 0.65)
+            font.family: Style.font.menuFamily
+            font.pixelSize: Style.font.bodySmall
+            font.weight: isActive ? Font.DemiBold : Font.Normal
           }
-        }
 
-        Text {
-          id: segText
-          anchors.centerIn: parent
-          text: modelData.label
-          color: isActive ? Commons.Color.accent : Commons.Color.foreground
-          opacity: isActive ? 1.0 : 0.65
-          font.family: Style.font.menuFamily
-          font.pixelSize: Style.font.bodySmall
-          font.weight: isActive ? Font.DemiBold : Font.Normal
-        }
-
-        MouseArea {
-          anchors.fill: parent
-          cursorShape: Qt.PointingHandCursor
-          onClicked: root.selected(modelData.val)
+          MouseArea {
+            id: segMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.selected(modelData.val)
+          }
         }
       }
     }

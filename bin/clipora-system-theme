@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Detects system dark/light mode and accent color across standard Wayland desktop environments
+# (FreeDesktop XDG Desktop Portal, GNOME, COSMIC, KDE Plasma, Sway/Hyprland).
+# Outputs JSON: {"isDark": bool, "accent": string}
+
+set -euo pipefail
+
+python3 - <<'PY'
+import json, os, subprocess
+
+is_dark = True
+accent = ""
+
+# 1. Standard FreeDesktop XDG Portal via gdbus (works across all modern Wayland compositors)
+try:
+    res = subprocess.run(
+        [
+            "gdbus", "call", "--session",
+            "--dest", "org.freedesktop.portal.Desktop",
+            "--object-path", "/org/freedesktop/portal/desktop",
+            "--method", "org.freedesktop.portal.Settings.Read",
+            "org.freedesktop.appearance", "color-scheme"
+        ],
+        capture_output=True, text=True, timeout=1
+    )
+    if res.returncode == 0:
+        # returns (<(uint32 1)>,) where 1 = prefer-dark, 2 = prefer-light, 0 = no-preference
+        if "uint32 1" in res.stdout:
+            is_dark = True
+        elif "uint32 2" in res.stdout:
+            is_dark = False
+except Exception:
+    pass
+
+# 2. GNOME / GTK settings via gsettings
+if not accent:
+    try:
+        res = subprocess.run(
+            ["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"],
+            capture_output=True, text=True, timeout=1
+        )
+        if res.returncode == 0:
+            if "prefer-dark" in res.stdout:
+                is_dark = True
+            elif "prefer-light" in res.stdout:
+                is_dark = False
+    except Exception:
+        pass
+
+# 3. COSMIC Desktop check if present
+cosmic_mode = os.path.expanduser("~/.config/cosmic/com.system76.CosmicTheme.Mode/v1/is_dark")
+if os.path.isfile(cosmic_mode):
+    try:
+        with open(cosmic_mode) as f:
+            is_dark = "true" in f.read().lower()
+    except Exception:
+        pass
+
+cosmic_accent = os.path.expanduser(
+    "~/.config/cosmic/com.system76.CosmicTheme.Dark/v2/accent" if is_dark
+    else "~/.config/cosmic/com.system76.CosmicTheme.Light/v2/accent"
+)
+if os.path.isfile(cosmic_accent):
+    try:
+        with open(cosmic_accent) as f:
+            for line in f:
+                if "base:" in line and "#" in line:
+                    parts = line.split("\"")
+                    if len(parts) >= 2 and parts[1].startswith("#"):
+                        accent = parts[1][:7]
+                    break
+    except Exception:
+        pass
+
+# 4. KDE Plasma check if present
+if not accent:
+    kde_config = os.path.expanduser("~/.config/kdeglobals")
+    if os.path.isfile(kde_config):
+        try:
+            with open(kde_config) as f:
+                for line in f:
+                    if line.startswith("AccentColor="):
+                        rgb = [int(x.strip()) for x in line.split("=")[1].split(",") if x.strip().isdigit()]
+                        if len(rgb) >= 3:
+                            accent = f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}"
+                        break
+        except Exception:
+            pass
+
+print(json.dumps({"isDark": is_dark, "accent": accent}))
+PY
