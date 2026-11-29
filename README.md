@@ -46,8 +46,8 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 | **Tested** | COSMIC (`cosmic-comp`) | Full support for overlay, auto-paste, and shortcuts |
 | **Tested** | Sway | Full support (`bindsym` configuration) |
 | **Tested** | Hyprland | Full support (`bind` configuration) |
+| **Tested** | GNOME / Mutter | Automatically runs in floating window mode |
 | **Should work** | Wayfire, River, KDE Plasma Wayland | Works with `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
-| **Not supported** | GNOME / Mutter | Mutter lacks layer-shell and virtual-keyboard protocols by default |
 
 ### Dependencies
 
@@ -97,14 +97,13 @@ Install base dependencies:
 sudo apt update && sudo apt install -y wl-clipboard wtype jq tesseract-ocr tesseract-ocr-eng grim slurp
 ```
 
-> **Important Note for Ubuntu 24.04:**  
-> Quickshell is not packaged in Ubuntu 24.04's default apt repositories, and Ubuntu 24.04 ships Qt 6.4.2 (Quickshell requires Qt 6.6+).  
-> To run Clipora on Ubuntu, either run it inside a Fedora/Arch container via **Distrobox**:
-> ```bash
-> distrobox create --name clipora-box --image registry.fedoraproject.org/fedora:41
-> distrobox enter clipora-box
-> ```
-> Or install Quickshell using [Nix package manager](https://quickshell.outfoxxed.me/docs/getting-started/installing/).
+Install Quickshell via community PPA:
+```bash
+sudo add-apt-repository -y ppa:duxlabs/dms
+sudo apt update && sudo apt install -y quickshell
+```
+
+*(Also available via Nix package manager or Distrobox container)*
 
 ---
 

@@ -43,14 +43,27 @@ if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
 fi
 
 if [[ "$CURRENT_DESKTOP" =~ GNOME|Mutter ]]; then
-  echo "Notice: GNOME / Mutter does not support the wlr-layer-shell protocol by default." >&2
-  echo "        Clipora requires a layer-shell extension (such as gnome-shell-extension-wlr-layer-shell) on GNOME." >&2
+  echo "Notice: GNOME / Mutter detected. Clipora will automatically run in floating window mode."
 fi
 
 # Check required dependencies
 MISSING_REQ=()
 if ! command -v quickshell >/dev/null 2>&1; then
-  MISSING_REQ+=("quickshell  (Wayland UI runtime - https://quickshell.outfoxxed.me/)")
+  # On Debian / Ubuntu, offer to install via the community PPA
+  if command -v apt-get >/dev/null 2>&1 && command -v add-apt-repository >/dev/null 2>&1; then
+    echo "Quickshell is not installed."
+    echo "Ubuntu/Debian requires the PPA (ppa:duxlabs/dms) for Quickshell:"
+    if [[ -t 0 ]]; then
+      read -r -p "==> Install quickshell via 'sudo add-apt-repository -y ppa:duxlabs/dms && sudo apt install -y quickshell' now? [Y/n] " reply || true
+      if [[ ! "$reply" =~ ^[Nn]$ ]]; then
+        sudo add-apt-repository -y ppa:duxlabs/dms && sudo apt update && sudo apt install -y quickshell || true
+      fi
+    fi
+  fi
+fi
+
+if ! command -v quickshell >/dev/null 2>&1; then
+  MISSING_REQ+=("quickshell  (Wayland UI runtime - Fedora: dnf copr enable outis/quickshell; Arch: paru -S quickshell-git; Ubuntu: add-apt-repository ppa:duxlabs/dms)")
 fi
 if ! command -v wl-paste >/dev/null 2>&1 || ! command -v wl-copy >/dev/null 2>&1; then
   MISSING_REQ+=("wl-clipboard (Wayland clipboard utilities: wl-paste, wl-copy)")
