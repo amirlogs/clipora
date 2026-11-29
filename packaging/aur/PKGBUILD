@@ -1,0 +1,43 @@
+# Maintainer: Amir Ali <amirlogs@github>
+pkgname=clipora-git
+pkgver=1.0.0.r0
+pkgrel=1
+pkgdesc="Modern, keyboard-driven Wayland clipboard manager with live editor, Vim motions, and silent OCR"
+arch=('any')
+url="https://github.com/amirlogs/clipora"
+license=('MIT')
+depends=(
+    'quickshell'
+    'wl-clipboard'
+    'wtype'
+    'jq'
+    'perl'
+)
+optdepends=(
+    'tesseract: screen region OCR text extraction'
+    'tesseract-data-eng: English OCR language pack'
+    'grim: region screenshot capture for OCR'
+    'slurp: interactive region selection'
+    'xdg-utils: open images/files in default desktop apps'
+)
+makedepends=('git' 'nodejs')
+provides=('clipora')
+conflicts=('clipora')
+source=("git+https://github.com/amirlogs/clipora.git")
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "$srcdir/clipora"
+    printf "1.0.0.r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+check() {
+    cd "$srcdir/clipora"
+    node --test tests/*.test.js
+}
+
+package() {
+    cd "$srcdir/clipora"
+    make install DESTDIR="$pkgdir" PREFIX="/usr"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
