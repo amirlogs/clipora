@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Unit Tests & Syntax Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install test dependencies (tesseract + imagemagick)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng imagemagick
+          if ! command -v magick >/dev/null 2>&1 && command -v convert >/dev/null 2>&1; then
+            sudo ln -s "$(command -v convert)" /usr/local/bin/magick
+          fi
+
+      - name: Run unit test suite
+        run: node --test tests/*.test.js
+
+      - name: Validate bash scripts syntax
+        run: |
+          for script in bin/clipora* scripts/*.sh capture.sh; do
+            if [[ -f "$script" ]]; then
+              echo "Checking $script..."
+              bash -n "$script"
+            fi
+          done
