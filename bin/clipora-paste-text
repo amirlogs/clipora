@@ -57,10 +57,15 @@ else
 fi
 
 if [[ $copy_only == "true" ]]; then
-  exit
+  exit 0
 fi
 
 sleep 0.2
+
+if ! command -v wtype >/dev/null 2>&1; then
+  # wtype is not installed: clipboard copy is already complete, exit gracefully
+  exit 0
+fi
 
 # Universal paste presses Ctrl+V (with delay so compositor processes modifier),
 # with fallback to Shift+Insert for terminal emulators.

@@ -13,10 +13,9 @@ BuildRequires:  nodejs >= 20
 
 Requires:       quickshell
 Requires:       wl-clipboard
-Requires:       wtype
 Requires:       jq
-Requires:       perl-JSON-PP
 
+Recommends:     wtype
 Recommends:     tesseract
 Recommends:     tesseract-langpack-eng
 Recommends:     grim

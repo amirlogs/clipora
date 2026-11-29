@@ -11,7 +11,7 @@ Search your history, edit entries in a built-in Vim-capable editor, and OCR any 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Wayland](https://img.shields.io/badge/Wayland-Linux-purple.svg)](https://wayland.freedesktop.org/)
 
-[Install](#installation) · [Usage](#usage) · [Shortcuts](#usage) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
+[Requirements](#compatibility--requirements) · [Installation](#installation) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
 
 </div>
 
@@ -35,78 +35,139 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 - **7 themes**: Dark Slate, Clean Light, OLED Black, Catppuccin Mocha, Nord Frost, Dracula, Auto.
 - **Scriptable CLI**: `clipora toggle`, `clipora ocr`, and more.
 
+---
+
+## Compatibility & Requirements
+
+### Supported Compositors
+
+| Status | Compositor | Notes |
+|--------|------------|-------|
+| **Tested** | COSMIC (`cosmic-comp`) | Full support for overlay, auto-paste, and shortcuts |
+| **Tested** | Sway | Full support (`bindsym` configuration) |
+| **Tested** | Hyprland | Full support (`bind` configuration) |
+| **Should work** | Wayfire, River, KDE Plasma Wayland | Works with `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
+| **Not supported** | GNOME / Mutter | Mutter lacks layer-shell and virtual-keyboard protocols by default |
+
+### Dependencies
+
+- **Required**:
+  - `quickshell` (Wayland layer-shell UI runtime)
+  - `wl-clipboard` (`wl-paste` and `wl-copy`)
+  - `jq` (JSON processing)
+- **Optional**:
+  - `wtype` (simulated keystrokes for auto-pasting on Enter; if missing, text is copied to clipboard for manual paste)
+  - `tesseract` + `tesseract-langpack-eng`, `grim`, `slurp` (screen-region OCR text extraction)
+  - `xdg-utils` (open images or URLs in external default applications)
+
+---
+
 ## Installation
 
-### 1. Check compatibility
+### 1. Install Dependencies
 
-| Status | Compositors |
-|--------|-------------|
-| **Tested** | COSMIC (`cosmic-comp`), Sway, Hyprland |
-| **Should work** | Wayfire, River, KDE Plasma Wayland, and other wlroots-based compositors |
-| **Not supported** | GNOME / Mutter (requires a third-party layer-shell extension) |
+#### Fedora 40 / 41 / 42
 
-Clipora needs the `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` Wayland protocols.
-
-### 2. Install dependencies
-
-**Fedora (40 / 41 / 42)**
+Install base dependencies:
 ```bash
-sudo dnf install -y wl-clipboard wtype jq perl-JSON-PP tesseract tesseract-langpack-eng grim slurp
-# quickshell is in official repos on Fedora 41+ or via Copr:
-# sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell
+sudo dnf install -y wl-clipboard wtype jq tesseract tesseract-langpack-eng grim slurp
 ```
 
-**Arch / Manjaro**
+Install Quickshell (available in Fedora 41+ repos or via Copr):
 ```bash
-sudo pacman -S --needed wl-clipboard wtype jq perl tesseract tesseract-data-eng grim slurp
-# quickshell from AUR:
-# paru -S quickshell-git   # or yay -S quickshell-git
+sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell
 ```
 
-**Ubuntu / Debian**
+#### Arch Linux / Manjaro
+
+Install base dependencies:
 ```bash
-sudo apt update && sudo apt install -y wl-clipboard wtype jq libjson-pp-perl tesseract-ocr tesseract-ocr-eng grim slurp
-# quickshell build instructions: https://quickshell.outfoxxed.me/docs/getting-started/installing/
+sudo pacman -S --needed wl-clipboard wtype jq tesseract tesseract-data-eng grim slurp
 ```
 
-### 3. Install Clipora
+Install Quickshell via AUR:
+```bash
+paru -S quickshell-git
+```
+
+#### Ubuntu 24.04 / Debian 12
+
+Install base dependencies:
+```bash
+sudo apt update && sudo apt install -y wl-clipboard wtype jq tesseract-ocr tesseract-ocr-eng grim slurp
+```
+
+> **Important Note for Ubuntu 24.04:**  
+> Quickshell is not packaged in Ubuntu 24.04's default apt repositories, and Ubuntu 24.04 ships Qt 6.4.2 (Quickshell requires Qt 6.6+).  
+> To run Clipora on Ubuntu, either run it inside a Fedora/Arch container via **Distrobox**:
+> ```bash
+> distrobox create --name clipora-box --image registry.fedoraproject.org/fedora:41
+> distrobox enter clipora-box
+> ```
+> Or install Quickshell using [Nix package manager](https://quickshell.outfoxxed.me/docs/getting-started/installing/).
+
+---
+
+### 2. Install Clipora
+
+#### One-Line Installer (Recommended)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash
 ```
 
-Prefer to read the script first?
+On COSMIC, pass `--with-shortcut` to automatically bind `Super+V`:
+```bash
+curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash -s -- --with-shortcut
+```
+
+#### From Git Source
 
 ```bash
 git clone https://github.com/amirlogs/clipora.git
 cd clipora
-less scripts/install.sh   # review it
 ./scripts/install.sh
 ```
 
-This installs to `~/.local/share/clipora` and links the CLI to `~/.local/bin/clipora`.  
-Make sure `~/.local/bin` is in your `PATH`.  
-On COSMIC, add `--with-shortcut` to register `Super+V` automatically.
+This installs Clipora to `~/.local/share/clipora` and creates a symlink at `~/.local/bin/clipora`.  
+Make sure `~/.local/bin` is in your `PATH`.
 
-### 4. Start it
+---
 
+### 3. First Run & Autostart
+
+Start the background daemon:
 ```bash
-clipora --daemon &   # or start on login via ~/.config/autostart/clipora.desktop
-clipora toggle       # opens the overlay
+clipora --daemon &
 ```
+
+Test opening the overlay:
+```bash
+clipora toggle
+```
+
+Clipora automatically installs an autostart desktop entry at `~/.config/autostart/clipora.desktop` so the background daemon starts automatically upon login.
+
+---
 
 ### Uninstall
 
+Run the uninstall script:
 ```bash
 ./scripts/uninstall.sh
-# or manually:
+```
+
+Or remove manually:
+```bash
 clipora kill
 rm -rf ~/.local/share/clipora ~/.local/bin/clipora ~/.local/share/applications/clipora.desktop ~/.config/autostart/clipora.desktop
 ```
 
+---
+
 ## Usage
 
-Copy things as usual, then press `Super+V` to open Clipora.
+Copy text, links, or images as usual, then press `Super+V` to open Clipora.
 
 | Key | Action |
 |-----|--------|
@@ -114,90 +175,114 @@ Copy things as usual, then press `Super+V` to open Clipora.
 | `↑` `↓` | Move through entries |
 | `Enter` | Paste selected entry |
 | `Shift+Enter` | Copy without pasting |
-| `Ctrl+P` | Pin / unpin |
-| `Delete` | Delete (with undo toast) |
-| `Tab` | Switch between list and editor |
-| `Super+Shift+S` | Screen OCR |
-| `F1` or `?` | In-app cheat sheet |
+| `Ctrl+P` | Pin / unpin selected entry |
+| `Delete` | Delete entry (with undo toast) |
+| `Tab` | Switch between list and editor pane |
+| `Super+Shift+S` | Screen OCR region capture |
+| `F1` or `?` | In-app shortcut cheat sheet |
 
-Full reference: **[docs/keyboard-shortcuts.md](docs/keyboard-shortcuts.md)** · **[docs/vim-mode.md](docs/vim-mode.md)**
+Full reference documentation:
+- **[docs/keyboard-shortcuts.md](docs/keyboard-shortcuts.md)**: complete navigation and shortcut list
+- **[docs/vim-mode.md](docs/vim-mode.md)**: Vim motions, operators, and search guide
+- **[docs/themes.md](docs/themes.md)**: theme palettes, accent tints, and transparency options
 
-### Keybinding setup (non-COSMIC)
+---
 
-**Sway** (`~/.config/sway/config`)
+### Keybinding Setup
+
+#### Automatic Shortcut Configuration
+Clipora can automatically detect your desktop and configure your shortcut:
+```bash
+clipora install-shortcut
+```
+
+#### Manual Configuration
+
+**Sway** (`~/.config/sway/config`):
 ```
 bindsym $mod+v exec clipora toggle
 bindsym $mod+Shift+s exec clipora ocr
 ```
 
-**Hyprland** (`~/.config/hypr/hyprland.conf`)
+**Hyprland** (`~/.config/hypr/hyprland.conf`):
 ```
 bind = SUPER, V, exec, clipora toggle
 bind = SUPER SHIFT, S, exec, clipora ocr
 ```
 
-### CLI
+---
+
+### CLI Reference
 
 ```bash
-clipora toggle     # open if closed, close if open
-clipora open       # open explicitly
-clipora close      # close explicitly
-clipora status     # prints "opened" or "closed"
-clipora ocr        # screen-region OCR to clipboard
-clipora settings   # open settings
-clipora --daemon   # run in foreground (debugging)
-clipora kill       # stop the daemon and watchers
+clipora toggle            # Open if closed, close if open
+clipora open              # Open explicitly
+clipora close             # Close explicitly
+clipora status            # Output daemon state ("opened" or "closed")
+clipora ocr               # Trigger screen OCR directly
+clipora settings          # Open visual settings window
+clipora install-shortcut  # Configure desktop shortcut
+clipora --daemon          # Run in foreground (for debugging)
+clipora kill              # Stop daemon and background watchers
 ```
+
+---
 
 ## Configuration & Privacy
 
-- Settings: **Settings → General / Editor / Appearance** (`Ctrl+,`).
-- History is stored at `~/.local/state/clipora/clipboard-history.json` as human-readable JSON (images in `~/.local/state/clipora/images/`).
-- Entries flagged by password managers (`x-kde-passwordManagerHint`) are never saved.
-- Retention: 100 to 1000 entries or unlimited. Pinned entries are never pruned.
-- OCR runs locally. No data leaves your machine.
+- **Settings**: Press `Ctrl+,` inside Clipora or run `clipora settings`.
+- **History Storage**: All history is stored locally at `~/.local/state/clipora/clipboard-history.json` as plaintext JSON. Copied images are cached under `~/.local/state/clipora/images/`.
+- **Password Manager Protection**: Clipboard entries flagged with `x-kde-passwordManagerHint` (Bitwarden, 1Password, KeePassXC) are automatically ignored and never saved to disk.
+- **Retention Limits**: Set maximum entries (100 to 1000 or unlimited) and age-based cleanup in Settings. Pinned items are protected from pruning.
+- **Local OCR**: OCR runs 100% locally on your machine via `tesseract`. No network requests are made.
 
-Themes and appearance options: [docs/themes.md](docs/themes.md)
+---
 
 ## Troubleshooting
 
 | Problem | Fix |
-|---------|-----|
-| `clipora: command not found` | Add `~/.local/bin` to your `PATH` (`export PATH="$HOME/.local/bin:$PATH"` in `~/.bashrc` or `~/.zshrc`) |
-| `Super+V` does nothing | Bind it manually (see Keybinding setup) or run `clipora-shortcuts --open "Super+V"` |
-| Enter doesn't paste | Your compositor may lack virtual-keyboard support. Use `Shift+Enter`, then paste manually with `Ctrl+V` |
-| OCR returns nothing | Check that `grim`, `slurp`, and `tesseract` (with language pack) are installed |
+|---|---|
+| `exec: quickshell: not found` | `quickshell` is required. Install it via your package manager (Copr on Fedora, AUR on Arch, or Nix). |
+| `clipora: command not found` | Ensure `~/.local/bin` is in your `PATH` by adding `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. |
+| `Super+V` does nothing | Bind `clipora toggle` in your desktop settings or run `clipora install-shortcut`. |
+| `Enter` doesn't paste into window | Your compositor may lack virtual keyboard support or `wtype` is missing. Press `Shift+Enter` then paste with `Ctrl+V`. |
+| OCR returns no text | Check that `tesseract`, `tesseract-langpack-eng`, `grim`, and `slurp` are installed. |
+| Daemon fails to start | Run `clipora --daemon` in your terminal to see real-time error logs and missing dependencies. |
 
-## How it works
+---
+
+## How It Works
 
 ```
-wl-paste watcher → daemon → history store → Quickshell UI (QML)
-                                  ↑
-                      clipora CLI (toggle, ocr, ...)
+wl-paste watcher ──▶ local history store ──▶ Quickshell UI (QML)
+                            ▲
+                            │
+              clipora CLI (toggle, ocr, ...)
 ```
 
-Clipora runs lightweight background `wl-paste` watchers that record clipboard events directly to the local JSON history store. When toggled via global shortcut or CLI IPC, Quickshell displays a high-performance Wayland layer-shell surface without polling or heavy CPU usage.
+Clipora uses lightweight native `wl-paste` watchers that record clipboard offers to the local JSON store without polling or background UI overhead. When invoked via global shortcut or CLI, Quickshell displays a high-performance Wayland layer-shell overlay centered on your active display.
 
-## Development
+---
+
+## Development & Testing
 
 ```bash
 git clone https://github.com/amirlogs/clipora.git
 cd clipora
-node --test tests/*.test.js   # 50 tests
+make test
 ```
 
-Tests cover history handling, editor undo stacks, the Vim engine, settings parsing, and shortcut conflict detection.
+Unit tests cover history normalization, LRU deduplication, editor undo stacks, modal Vim operators, settings validation, and shortcut conflict detection.
+
+---
 
 ## Contributing
 
-Issues and pull requests are welcome. Please open an issue first for larger changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions and bug reports are welcome! Please open an issue to discuss proposed changes. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Roadmap
-
-- [ ] Global snippet and quick-template manager
-- [ ] Export and import encrypted clipboard backup
-- [ ] Packaging for Fedora Copr and Flathub
+---
 
 ## License
 
-[MIT](LICENSE) © 2026 Amir Ali and Clipora contributors
+Distributed under the [MIT License](LICENSE).  
+Copyright © 2026 Amir Ali and Clipora contributors.

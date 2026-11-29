@@ -25,8 +25,12 @@ fi
 wl-copy --type "$mime" < "$path"
 
 if [[ $copy_only == "true" ]]; then
-  exit
+  exit 0
 fi
 
 sleep 0.2
+
+if ! command -v wtype >/dev/null 2>&1; then
+  exit 0
+fi
 wtype -M ctrl -s 50 -k v -s 20 -m ctrl 2>/dev/null || wtype -M shift -s 50 -k Insert -s 20 -m shift 2>/dev/null || true

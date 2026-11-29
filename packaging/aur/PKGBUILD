@@ -9,11 +9,10 @@ license=('MIT')
 depends=(
     'quickshell'
     'wl-clipboard'
-    'wtype'
     'jq'
-    'perl'
 )
 optdepends=(
+    'wtype: simulated keystrokes for automatic paste on Enter'
     'tesseract: screen region OCR text extraction'
     'tesseract-data-eng: English OCR language pack'
     'grim: region screenshot capture for OCR'

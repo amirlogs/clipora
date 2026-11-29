@@ -22,7 +22,6 @@
             pkgs.wl-clipboard
             pkgs.wtype
             pkgs.jq
-            pkgs.perl
             pkgs.tesseract
             pkgs.grim
             pkgs.slurp

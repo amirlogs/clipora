@@ -14,6 +14,19 @@ if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
   export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 fi
 
+# 1. Verify quickshell runtime is available
+if ! command -v quickshell >/dev/null 2>&1; then
+  echo "Error: 'quickshell' is not installed or not in PATH." >&2
+  echo "Clipora requires Quickshell (https://quickshell.outfoxxed.me/)." >&2
+  echo "Please install quickshell using your system package manager (e.g. dnf, pacman/AUR, or build from source)." >&2
+  exit 1
+fi
+
+# 2. Check for active Wayland session
+if [[ -z "${WAYLAND_DISPLAY:-}" && "$ACTION" != "kill" && "$ACTION" != "stop" && "$ACTION" != "install-shortcut" ]]; then
+  echo "Warning: WAYLAND_DISPLAY is not set. Clipora requires an active Wayland compositor." >&2
+fi
+
 CONFIG_FILE="$SCRIPT_DIR/main.qml"
 
 ipc() {
@@ -29,7 +42,7 @@ start_daemon_bg() {
 }
 
 wait_for_daemon() {
-  for _ in {1..20}; do
+  for _ in {1..30}; do
     running && return 0
     sleep 0.1
   done
@@ -45,7 +58,7 @@ case "$ACTION" in
       ipc status
       exit 0
     fi
-    echo "stopped"
+    echo "Error: Clipora daemon is not running." >&2
     exit 1
     ;;
   toggle|open|close)
@@ -53,11 +66,16 @@ case "$ACTION" in
       exit 0
     fi
 
+    # Daemon wasn't responding, attempt background start
     start_daemon_bg
-    wait_for_daemon || true
+    if ! wait_for_daemon; then
+      echo "Error: Clipora daemon is not running (and failed to start in background)." >&2
+      echo "Run 'clipora --daemon' in your terminal to see error output and diagnostics." >&2
+      exit 1
+    fi
 
     if [[ "$ACTION" != "close" ]]; then
-      ipc open >/dev/null 2>&1 || true
+      ipc "$ACTION" >/dev/null 2>&1 || true
     fi
     ;;
   ocr)
@@ -71,7 +89,10 @@ case "$ACTION" in
       exit 0
     fi
     start_daemon_bg
-    wait_for_daemon || true
+    if ! wait_for_daemon; then
+      echo "Error: Clipora daemon is not running." >&2
+      exit 1
+    fi
     ipc openAndOcr >/dev/null 2>&1 || true
     ;;
   settings|open-settings)
@@ -79,16 +100,58 @@ case "$ACTION" in
       exit 0
     fi
     start_daemon_bg
-    wait_for_daemon || true
+    if ! wait_for_daemon; then
+      echo "Error: Clipora daemon is not running." >&2
+      exit 1
+    fi
     ipc openSettings >/dev/null 2>&1 || true
+    ;;
+  install-shortcut)
+    SHORTCUT_KEY="${2:-Super+V}"
+    DESKTOP="${XDG_CURRENT_DESKTOP:-}"
+
+    echo "==> Configuring shortcut for $DESKTOP ($SHORTCUT_KEY)..."
+    if [[ "$DESKTOP" =~ COSMIC ]] || [[ -d "$HOME/.config/cosmic" ]]; then
+      "$SCRIPT_DIR/bin/clipora-shortcuts" --open "$SHORTCUT_KEY"
+      echo "Configured '$SHORTCUT_KEY' in COSMIC custom shortcuts."
+    elif [[ "$DESKTOP" =~ GNOME ]]; then
+      if command -v gsettings >/dev/null 2>&1; then
+        BIND_PATH="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/clipora/"
+        CURRENT_LIST=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>/dev/null || echo "[]")
+        if [[ "$CURRENT_LIST" != *"$BIND_PATH"* ]]; then
+          NEW_LIST=$(python3 -c "import sys, ast; l = ast.literal_eval(sys.argv[1]); l.append('$BIND_PATH'); print(str(l))" "$CURRENT_LIST" 2>/dev/null || true)
+          if [[ -n "$NEW_LIST" ]]; then
+            gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$NEW_LIST" 2>/dev/null || true
+          fi
+        fi
+        gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$BIND_PATH name 'Clipora' 2>/dev/null || true
+        gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$BIND_PATH command 'clipora toggle' 2>/dev/null || true
+        gsettings set org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:$BIND_PATH binding '<Super>v' 2>/dev/null || true
+        echo "Configured '<Super>v' in GNOME custom keybindings via gsettings."
+      else
+        echo "Warning: gsettings command not found." >&2
+      fi
+    elif [[ -n "${SWAYSOCK:-}" ]] || [[ "$DESKTOP" =~ sway ]]; then
+      echo "Detected Sway compositor. Add the following to your ~/.config/sway/config:"
+      echo "  bindsym \$mod+v exec clipora toggle"
+      echo "  bindsym \$mod+Shift+s exec clipora ocr"
+    elif [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]] || [[ "$DESKTOP" =~ Hyprland ]]; then
+      echo "Detected Hyprland compositor. Add the following to your ~/.config/hypr/hyprland.conf:"
+      echo "  bind = SUPER, V, exec, clipora toggle"
+      echo "  bind = SUPER SHIFT, S, exec, clipora ocr"
+    else
+      echo "Desktop '$DESKTOP' detected. Configure your global shortcut to execute:"
+      echo "  clipora toggle"
+    fi
     ;;
   kill|stop)
     ipc close >/dev/null 2>&1 || true
     quickshell kill -p "$CONFIG_FILE" 2>/dev/null || true
     pkill -f "wl-paste .*--watch .*capture\\.sh" 2>/dev/null || true
+    echo "Clipora daemon and background watchers stopped."
     ;;
   *)
-    echo "Usage: clipora [toggle|open|close|settings|status|daemon|kill|ocr|open-ocr]"
+    echo "Usage: clipora [toggle|open|close|settings|status|daemon|kill|ocr|open-ocr|install-shortcut]"
     exit 1
     ;;
 esac
