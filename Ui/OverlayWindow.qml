@@ -29,6 +29,12 @@ PanelWindow {
   }
 
   function focusedScreen() {
+    try {
+      if (typeof ToplevelManager !== "undefined" && ToplevelManager && ToplevelManager.activeToplevel && ToplevelManager.activeToplevel.screens && ToplevelManager.activeToplevel.screens.length > 0) {
+        var activeSc = ToplevelManager.activeToplevel.screens[0]
+        if (activeSc) return activeSc
+      }
+    } catch (e) {}
     return Quickshell.screens.length > 0 ? Quickshell.screens[0] : null
   }
 
