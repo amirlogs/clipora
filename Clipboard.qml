@@ -2436,6 +2436,83 @@ Item {
                     font.weight: Font.DemiBold
                   }
                 }
+
+                Row {
+                  anchors.right: parent.right
+                  anchors.verticalCenter: parent.verticalCenter
+                  spacing: Style.space(4)
+
+                  readonly property var smartActions: {
+                    var _rev = root.editorRevision
+                    var list = []
+                    var r = previewPanel.activeRow
+                    if (!r) return list
+                    var t = (r.fullText || "").trim()
+
+                    if (/^https?:\/\/[^\s]+$/i.test(t) || /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/[^\s]*)?$/.test(t)) {
+                      list.push({ action: "open_url", label: "Open URL" })
+                    } else if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(t)) {
+                      list.push({ action: "color", label: t.toUpperCase(), color: t })
+                    }
+
+                    list.push({ action: "copy", label: "Copy" })
+                    list.push({ action: "pin", label: r.pinned ? "Unpin" : "Pin" })
+                    list.push({ action: "delete", label: "Delete" })
+                    return list
+                  }
+
+                  Repeater {
+                    model: parent.smartActions
+
+                    Rectangle {
+                      required property var modelData
+                      width: txtBtnRow.implicitWidth + Style.space(12)
+                      height: Style.space(22)
+                      radius: Style.space(4)
+                      color: txtBtnMouse.containsMouse ? root.selectedBackground : Util.alpha(root.foreground, 0.08)
+
+                      Row {
+                        id: txtBtnRow
+                        anchors.centerIn: parent
+                        spacing: Style.space(4)
+
+                        Rectangle {
+                          visible: !!modelData.color
+                          width: Style.space(10)
+                          height: Style.space(10)
+                          radius: Style.space(2)
+                          anchors.verticalCenter: parent.verticalCenter
+                          color: modelData.color || "transparent"
+                          border.width: 1
+                          border.color: Util.alpha(root.foreground, 0.3)
+                        }
+
+                        Text {
+                          anchors.verticalCenter: parent.verticalCenter
+                          textFormat: Text.PlainText
+                          text: modelData.label
+                          color: txtBtnMouse.containsMouse ? root.selectedText : root.foreground
+                          font.family: root.fontFamily
+                          font.pixelSize: Style.font.caption
+                        }
+                      }
+
+                      MouseArea {
+                        id: txtBtnMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                          if (modelData.action === "open_url") root.openSelected(previewPanel.activeRow)
+                          else if (modelData.action === "copy") root.copyIndex(root.selectedIndex)
+                          else if (modelData.action === "pin") root.togglePinIndex(root.selectedIndex)
+                          else if (modelData.action === "delete") root.removeDisplayIndex(root.selectedIndex)
+                          else if (modelData.action === "color") root.copyIndex(root.selectedIndex)
+                        }
+                      }
+                    }
+                  }
+                }
               }
 
               Rectangle {
