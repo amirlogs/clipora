@@ -71,9 +71,10 @@ kbd {
   border-bottom: 1px solid var(--border);
 }
 .nav-in { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 1.05rem; }
-.brand-logo { height: 28px; width: auto; filter: invert(1) hue-rotate(180deg) contrast(1.1); mix-blend-mode: screen; }
-[data-theme="light"] .brand-logo { filter: none; mix-blend-mode: multiply; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 1.15rem; }
+.brand-logo { width: 36px; height: 36px; flex: none; filter: brightness(0) invert(1); }
+[data-theme="light"] .brand-logo { filter: none; }
+.brand-name { font-weight: 600; letter-spacing: -0.02em; }
 .ver { font: 400 0.72rem var(--mono); color: var(--muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 99px; }
 .links { display: flex; gap: 24px; }
 .links a { text-decoration: none; color: var(--muted); font-size: 0.95rem; transition: color .15s; }
