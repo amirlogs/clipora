@@ -148,6 +148,33 @@ function serializeSettings(settings) {
   return JSON.stringify(parseSettings(settings), null, 2) + "\n"
 }
 
+function resetCategory(settings, category) {
+  var next = parseSettings(settings)
+  var def = defaultSettings()
+  if (category === "general") {
+    next.general = def.general
+  } else if (category === "editor") {
+    next.editor = def.editor
+  } else if (category === "navigation") {
+    next.navigation = def.navigation
+  } else if (category === "clipboard") {
+    next.clipboard = def.clipboard
+  } else if (category === "ocr") {
+    next.ocr = def.ocr
+  } else if (category === "appearance") {
+    next.appearance.theme = def.appearance.theme
+    next.appearance.accentColor = def.appearance.accentColor
+    next.appearance.backgroundOpacity = def.appearance.backgroundOpacity
+    next.appearance.scrimOpacity = def.appearance.scrimOpacity
+    next.appearance.cornerRadius = def.appearance.cornerRadius
+  } else if (category === "layout") {
+    next.appearance.windowWidth = def.appearance.windowWidth
+    next.appearance.windowHeight = def.appearance.windowHeight
+    next.appearance.showEditorPane = def.appearance.showEditorPane
+  }
+  return next
+}
+
 function matchesSettingSearch(title, description, query) {
   var q = String(query || "").trim().toLowerCase()
   if (!q) return true
@@ -160,6 +187,7 @@ if (typeof module !== "undefined") {
     defaultSettings: defaultSettings,
     parseSettings: parseSettings,
     serializeSettings: serializeSettings,
+    resetCategory: resetCategory,
     matchesSettingSearch: matchesSettingSearch
   }
 }

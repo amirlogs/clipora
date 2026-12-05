@@ -120,8 +120,77 @@ FloatingWindow {
   function mutateSetting(mutator) {
     var next = SettingsStore.parseSettings(win.settings)
     mutator(next)
-    win.settings = next
     win.updateSettings(next)
+  }
+
+  function resetCategoryDefaults(category) {
+    if (category === "keys") {
+      win.updateKeybindings(Keybindings.defaultConfig(), [])
+    } else {
+      win.updateSettings(SettingsStore.resetCategory(win.settings, category))
+    }
+  }
+
+  component CategoryHeader: Item {
+    property string title: ""
+    property string subtitle: ""
+    property string categoryKey: ""
+    width: parent.width
+    height: Style.space(36)
+
+    Text {
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text: title
+      color: Commons.Color.menu.selectedText
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.heading
+      font.weight: Font.DemiBold
+    }
+
+    Row {
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(10)
+
+      Text {
+        visible: subtitle.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        text: subtitle
+        color: Util.alpha(Commons.Color.menu.text, 0.55)
+        font.family: Style.font.menuFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+
+      Rectangle {
+        visible: categoryKey.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: catResetText.implicitWidth + Style.space(18)
+        height: Style.space(26)
+        radius: Style.space(6)
+        color: catResetMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.14) : Util.alpha(Commons.Color.menu.text, 0.05)
+        border.width: Style.normalBorderWidth
+        border.color: catResetMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.45) : Util.alpha(Commons.Color.menu.border, 0.25)
+
+        Text {
+          id: catResetText
+          anchors.centerIn: parent
+          text: "Reset"
+          color: catResetMouse.containsMouse ? Commons.Color.urgent : Util.alpha(Commons.Color.menu.text, 0.72)
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+          font.weight: Font.Medium
+        }
+
+        MouseArea {
+          id: catResetMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: win.resetCategoryDefaults(categoryKey)
+        }
+      }
+    }
   }
 
   function actionLabelFor(scope, action) {
@@ -575,19 +644,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            // Page title
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "General"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "General"; categoryKey: "general" }
 
             SettingsSection { title: "Startup"; width: parent.width }
 
@@ -626,18 +683,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Keyboard & Shortcuts"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Keyboard & Shortcuts"; categoryKey: "keys" }
 
             WarningBanner {
               visible: win.shortcutSyncError.length > 0
@@ -845,18 +891,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Editor"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Editor"; categoryKey: "editor" }
 
             SettingsSection { title: "Editing mode"; width: parent.width }
 
@@ -939,18 +974,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Navigation"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Navigation"; categoryKey: "navigation" }
 
             SettingsSection { title: "List behavior"; width: parent.width }
 
@@ -973,26 +997,10 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                text: "Clipboard & Retention"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                text: win.historyCount + " unpinned · " + win.pinnedCount + " pinned"
-                color: Util.alpha(Commons.Color.menu.text, 0.55)
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.bodySmall
-              }
+            CategoryHeader {
+              title: "Clipboard & Retention"
+              subtitle: win.historyCount + " unpinned · " + win.pinnedCount + " pinned"
+              categoryKey: "clipboard"
             }
 
             SettingsSection { title: "History capacity"; width: parent.width }
@@ -1206,18 +1214,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "OCR"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "OCR"; categoryKey: "ocr" }
 
             SettingsSection { title: "Feature"; width: parent.width }
 
@@ -1271,21 +1268,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            // Header row with title and backdrop mode pills
-            Item {
-              width: parent.width
-              height: Style.space(34)
-
-              Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Appearance"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Appearance"; categoryKey: "appearance" }
 
             // Compact Live Interactive Preview with High-Contrast Backdrops
             Rectangle {
@@ -1694,18 +1677,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Window & Layout"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Window & Layout"; categoryKey: "layout" }
 
             // Proportional Layout Preview
             Rectangle {
