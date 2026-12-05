@@ -1503,8 +1503,8 @@ Item {
             root.select(-1)
             event.accepted = true
           } else if (Util.editsFilter(event, root.filterText)) {
-            root.setFilter(Util.editedFilter(event, root.filterText))
-            event.accepted = true
+              root.setFilter(Util.editedFilter(event, root.filterText))
+              event.accepted = true
             } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && !root.filterText && displayModel.count > 0) {
               root.focusPanel("preview")
               event.accepted = true
@@ -1543,7 +1543,6 @@ Item {
               root.setFilter(root.filterText + event.text)
               event.accepted = true
             }
-          }
         }
 
         ConfirmDialog {
