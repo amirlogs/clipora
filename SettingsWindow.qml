@@ -274,7 +274,8 @@ FloatingWindow {
     { key: "navigation", label: "Navigation" },
     { key: "clipboard",  label: "Clipboard" },
     { key: "ocr",        label: "OCR" },
-    { key: "appearance", label: "Appearance" }
+    { key: "appearance", label: "Appearance" },
+    { key: "layout",     label: "Window & Layout" }
   ]
 
   Rectangle {
@@ -557,30 +558,9 @@ FloatingWindow {
         width: parent.width - Style.space(196) - 1 - Style.space(16)
         height: parent.height
         clip: true
-        contentWidth: width - Style.space(12)
+        contentWidth: width
         contentHeight: contentCol.implicitHeight + Style.space(24)
         boundsBehavior: Flickable.StopAtBounds
-
-        // Auto-hiding scrollbar thumb
-        Rectangle {
-          id: scrollbarThumb
-          readonly property bool shouldShow: (contentFlick.contentHeight > contentFlick.height) && (contentFlick.moving || flickHover.hovered)
-          visible: opacity > 0
-          opacity: shouldShow ? 0.45 : 0.0
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(2)
-          y: Math.max(0, contentFlick.visibleArea.yPosition * contentFlick.height)
-          width: Style.space(3)
-          height: Math.max(Style.space(24), contentFlick.visibleArea.heightRatio * contentFlick.height)
-          radius: Style.space(2)
-          color: Commons.Color.menu.text
-          z: 5
-          Behavior on opacity { NumberAnimation { duration: 180 } }
-        }
-
-        HoverHandler {
-          id: flickHover
-        }
 
         Column {
           id: contentCol
@@ -1286,7 +1266,7 @@ FloatingWindow {
           // ── APPEARANCE ──────────────────────────────────────────────────
           Column {
             visible: win.searchQuery
-              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius Theme Accent Color Scrim Preset Window Size Width Height Editor Preview Pane Layout", "Appearance Theme Layout", win.searchQuery)
+              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius Theme Accent Color Scrim Preset", "Appearance Theme", win.searchQuery)
               : win.activeCategory === "appearance"
             width: parent.width
             spacing: 0
@@ -1704,8 +1684,113 @@ FloatingWindow {
                 onSelected: function(v) { win.mutateSetting(function(s) { s.appearance.cornerRadius = v }) }
               }
             }
+          }
 
-            SettingsSection { title: "Window & Layout"; width: parent.width }
+          // ── WINDOW & LAYOUT ──────────────────────────────────────────────
+          Column {
+            visible: win.searchQuery
+              ? SettingsStore.matchesSettingSearch("Window Layout Size Preset Width Height Editor Preview Pane Single Column", "Window Layout", win.searchQuery)
+              : win.activeCategory === "layout"
+            width: parent.width
+            spacing: 0
+
+            Item {
+              width: parent.width
+              height: Style.space(36)
+              Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Window & Layout"
+                color: Commons.Color.menu.selectedText
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.heading
+                font.weight: Font.DemiBold
+              }
+            }
+
+            // Proportional Layout Preview
+            Rectangle {
+              width: parent.width
+              height: Style.space(128)
+              radius: Style.space(8)
+              color: Util.alpha(Commons.Color.menu.text, 0.03)
+              border.width: Style.normalBorderWidth
+              border.color: Util.alpha(Commons.Color.menu.text, 0.08)
+
+              readonly property real previewScale: 0.105
+              readonly property int previewW: Math.round(win.settings.appearance.windowWidth * previewScale)
+              readonly property int previewH: Math.round(win.settings.appearance.windowHeight * previewScale)
+              readonly property bool showPane: win.settings.appearance.showEditorPane !== false
+
+              Rectangle {
+                anchors.centerIn: parent
+                width: Math.max(Style.space(44), parent.previewW)
+                height: Math.max(Style.space(34), parent.previewH)
+                radius: Math.min(Style.space(8), Math.max(2, Math.round(win.settings.appearance.cornerRadius * 0.4)))
+                color: win.previewColors.card
+                border.width: Style.normalBorderWidth
+                border.color: Util.alpha(win.previewColors.accent, 0.55)
+                clip: true
+
+                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                Row {
+                  anchors.fill: parent
+                  anchors.margins: Style.space(6)
+                  spacing: Style.space(4)
+
+                  // Left list pane wireframe
+                  Rectangle {
+                    width: parent.parent.parent.showPane ? (parent.width - parent.spacing) / 2 : parent.width
+                    height: parent.height
+                    radius: Style.space(3)
+                    color: Util.alpha(win.previewColors.text, 0.06)
+
+                    Column {
+                      anchors.fill: parent
+                      anchors.margins: Style.space(4)
+                      spacing: Style.space(3)
+                      Rectangle { width: parent.width * 0.72; height: Style.space(4); radius: 2; color: Util.alpha(win.previewColors.accent, 0.55) }
+                      Rectangle { width: parent.width * 0.88; height: Style.space(3); radius: 1.5; color: Util.alpha(win.previewColors.text, 0.22) }
+                      Rectangle { width: parent.width * 0.65; height: Style.space(3); radius: 1.5; color: Util.alpha(win.previewColors.text, 0.16) }
+                    }
+                  }
+
+                  // Right editor/preview pane wireframe
+                  Rectangle {
+                    visible: parent.parent.parent.showPane
+                    width: (parent.width - parent.spacing) / 2
+                    height: parent.height
+                    radius: Style.space(3)
+                    color: Util.alpha(win.previewColors.text, 0.03)
+                    border.width: 1
+                    border.color: Util.alpha(win.previewColors.text, 0.12)
+
+                    Text {
+                      anchors.centerIn: parent
+                      text: "Editor"
+                      color: Util.alpha(win.previewColors.text, 0.45)
+                      font.family: Style.font.menuFamily
+                      font.pixelSize: Style.font.caption
+                    }
+                  }
+                }
+              }
+
+              Text {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: Style.space(8)
+                text: win.settings.appearance.windowWidth + " × " + win.settings.appearance.windowHeight + " px • " + (win.settings.appearance.showEditorPane !== false ? "Two-pane" : "List only")
+                color: Util.alpha(Commons.Color.menu.text, 0.5)
+                font.family: Style.font.menuFamily
+                font.pixelSize: Style.font.caption
+              }
+            }
+
+            Item { width: 1; height: Style.space(8) }
+
+            SettingsSection { title: "Overlay Dimensions"; width: parent.width }
 
             SettingsRow {
               width: parent.width
@@ -1741,32 +1826,80 @@ FloatingWindow {
             SettingsRow {
               width: parent.width
               label: "Window width"
-              description: "Controls the horizontal width of the clipboard overlay."
-              SSlider {
-                width: Style.space(180)
-                min: 440
-                max: 1400
-                step: 20
-                value: win.settings.appearance.windowWidth
-                formatValue: function(v) { return Math.round(v) + " px" }
-                onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowWidth = Math.round(v) }) }
+              description: "Horizontal width of the clipboard overlay (440–1400 px)."
+              Row {
+                spacing: Style.space(6)
+                SSlider {
+                  width: Style.space(210)
+                  min: 440
+                  max: 1400
+                  step: 10
+                  value: win.settings.appearance.windowWidth
+                  formatValue: function(v) { return Math.round(v) + " px" }
+                  onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowWidth = Math.round(v) }) }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: wDecMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "−"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: wDecMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowWidth = Math.max(440, s.appearance.windowWidth - 10) })
+                  }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: wIncMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "+"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: wIncMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowWidth = Math.min(1400, s.appearance.windowWidth + 10) })
+                  }
+                }
               }
             }
 
             SettingsRow {
               width: parent.width
               label: "Window height"
-              description: "Controls the vertical height of the clipboard overlay."
-              SSlider {
-                width: Style.space(180)
-                min: 340
-                max: 1000
-                step: 20
-                value: win.settings.appearance.windowHeight
-                formatValue: function(v) { return Math.round(v) + " px" }
-                onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowHeight = Math.round(v) }) }
+              description: "Vertical height of the clipboard overlay (340–1000 px)."
+              Row {
+                spacing: Style.space(6)
+                SSlider {
+                  width: Style.space(210)
+                  min: 340
+                  max: 1000
+                  step: 10
+                  value: win.settings.appearance.windowHeight
+                  formatValue: function(v) { return Math.round(v) + " px" }
+                  onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowHeight = Math.round(v) }) }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: hDecMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "−"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: hDecMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowHeight = Math.max(340, s.appearance.windowHeight - 10) })
+                  }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: hIncMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "+"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: hIncMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowHeight = Math.min(1000, s.appearance.windowHeight + 10) })
+                  }
+                }
               }
             }
+
+            SettingsSection { title: "Panes"; width: parent.width }
 
             SettingsRow {
               width: parent.width
