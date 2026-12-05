@@ -44,10 +44,8 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 | Status | Compositor | Notes |
 |--------|------------|-------|
-| **Tested** | COSMIC (`cosmic-comp`) | Full support for overlay, auto-paste, and shortcuts |
-| **Tested** | Sway | Full support (`bindsym` configuration) |
-| **Tested** | Hyprland | Full support (`bind` configuration) |
-| **Should work** | Wayfire, River, KDE Plasma Wayland | Works with `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
+| **Tested** | COSMIC (`cosmic-comp`) on Fedora | Full support for overlay, auto-paste, and shortcuts |
+| **Community / Untested** | Sway, Hyprland, Wayfire, River | Requires `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
 | **Not supported** | GNOME / Mutter | Mutter lacks layer-shell and virtual-keyboard protocols by default |
 
 ### Dependencies
@@ -63,11 +61,9 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ---
 
-## Installation
+## Installation (Fedora + COSMIC Desktop)
 
 ### 1. Install Dependencies
-
-#### Fedora 40 / 41 / 42
 
 Install base dependencies:
 ```bash
@@ -79,50 +75,9 @@ Install Quickshell (available in Fedora 41+ repos or via Copr):
 sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell
 ```
 
-#### Arch Linux / Manjaro
-
-Install base dependencies:
-```bash
-sudo pacman -S --needed wl-clipboard wtype jq tesseract tesseract-data-eng grim slurp
-```
-
-Install Quickshell via AUR:
-```bash
-paru -S quickshell-git
-```
-
-#### Ubuntu 24.04 / Debian 12
-
-Install base dependencies:
-```bash
-sudo apt update && sudo apt install -y wl-clipboard wtype jq tesseract-ocr tesseract-ocr-eng grim slurp
-```
-
-> **Important Note for Ubuntu 24.04:**  
-> Quickshell is not packaged in Ubuntu 24.04's default apt repositories, and Ubuntu 24.04 ships Qt 6.4.2 (Quickshell requires Qt 6.6+).  
-> To run Clipora on Ubuntu, either run it inside a Fedora/Arch container via **Distrobox**:
-> ```bash
-> distrobox create --name clipora-box --image registry.fedoraproject.org/fedora:41
-> distrobox enter clipora-box
-> ```
-> Or install Quickshell using [Nix package manager](https://quickshell.outfoxxed.me/docs/getting-started/installing/).
-
 ---
 
-### 2. Install Clipora
-
-#### One-Line Installer (Recommended)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash
-```
-
-On COSMIC, pass `--with-shortcut` to automatically bind `Super+V`:
-```bash
-curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash -s -- --with-shortcut
-```
-
-#### From Git Source
+### 2. Install Clipora from Git Source
 
 ```bash
 git clone https://github.com/amirlogs/clipora.git
@@ -130,8 +85,12 @@ cd clipora
 ./scripts/install.sh
 ```
 
-This installs Clipora to `~/.local/share/clipora` and creates a symlink at `~/.local/bin/clipora`.  
-Make sure `~/.local/bin` is in your `PATH`.
+To automatically bind `Super+V` on COSMIC Desktop:
+```bash
+./scripts/install.sh --with-shortcut
+```
+
+This links `clipora` to `~/.local/bin/clipora`, installs the desktop & autostart entries, and starts the background daemon. Make sure `~/.local/bin` is in your `PATH`.
 
 ---
 
