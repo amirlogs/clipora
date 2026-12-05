@@ -17,7 +17,7 @@
     );
     const modeBtn = document.getElementById('mode-toggle-btn');
     if (modeBtn) {
-      modeBtn.textContent = resolved === 'light' ? 'Dark Mode' : 'Light Mode';
+      modeBtn.textContent = resolved === 'light' ? 'Dark mode' : 'Light mode';
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -64,6 +64,28 @@
     });
   });
 
+  /* ---------- Install tabs (arrow keys supported) ---------- */
+  document.querySelectorAll('[role="tablist"]').forEach((list) => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !on;
+      });
+      tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select(tabs[(i + 1) % tabs.length]);
+        if (e.key === 'ArrowLeft') select(tabs[(i - 1 + tabs.length) % tabs.length]);
+      });
+    });
+  });
+
   /* ---------- Interactive Search + Enter-to-Copy demo ---------- */
   const searchInput = document.getElementById('demo-search-input');
   const searchList = document.getElementById('demo-search-list');
@@ -97,7 +119,7 @@
       searchCount.textContent = '0 matches';
       const li = document.createElement('li');
       li.className = 'mock-empty-action';
-      li.textContent = '↵ Press Enter to copy “' + q + '”';
+      li.textContent = 'Press Enter to copy “' + q + '”';
       li.addEventListener('click', () => copyText(q));
       searchList.appendChild(li);
     }
@@ -147,5 +169,23 @@
     items.forEach((el) => io.observe(el));
   } else {
     items.forEach((el) => el.classList.add('in'));
+  }
+
+  /* ---------- Scroll-spy nav highlight ---------- */
+  const navLinks = [...document.querySelectorAll('.links a[href^="#"]')];
+  const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length > 0) {
+    const spy = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            const id = '#' + en.target.id;
+            navLinks.forEach((a) => a.classList.toggle('active', a.getAttribute('href') === id));
+          }
+        });
+      },
+      { rootMargin: '-40% 0px -50% 0px' }
+    );
+    sections.forEach((sec) => spy.observe(sec));
   }
 })();

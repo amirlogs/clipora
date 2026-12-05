@@ -4,69 +4,93 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b0d10" />
-  <title>Clipora — Your Clipboard, at the Speed of Thought.</title>
-  <meta name="description" content="A fast, keyboard-driven Wayland clipboard manager for COSMIC Desktop. Fuzzy search, Enter-to-copy, toggleable two-pane Vim editor, customizable window sizing, local Screen OCR, and 7 built-in themes." />
-  <link rel="icon" type="image/svg+xml" href="assets/logo.jpg" />
+  <title>Clipora — Keyboard-driven Wayland clipboard manager</title>
+  <meta name="description" content="A fast, keyboard-driven clipboard manager for Wayland and COSMIC Desktop. Fuzzy search, Enter-to-copy, toggleable two-pane Vim editor, local screen OCR, and 7 built-in themes." />
+  <link rel="canonical" href="https://amirlogs.github.io/clipora/" />
+
+  <!-- Open Graph & Twitter -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://amirlogs.github.io/clipora/" />
+  <meta property="og:title" content="Clipora — Keyboard-driven Wayland clipboard manager" />
+  <meta property="og:description" content="Search your clipboard history, edit entries in a toggleable Vim-capable editor, resize your overlay, and capture screen text with local OCR." />
+  <!-- TODO(owner): Resize assets/clipboard-main.jpg to 1200x630 as assets/og.jpg and update og:image / twitter:image below -->
+  <meta property="og:image" content="https://amirlogs.github.io/clipora/assets/clipboard-main.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Clipora — Keyboard-driven Wayland clipboard manager" />
+  <meta name="twitter:description" content="Search your clipboard history, edit entries in a toggleable Vim-capable editor, and capture screen text with local OCR." />
+  <meta name="twitter:image" content="https://amirlogs.github.io/clipora/assets/clipboard-main.jpg" />
+
+  <!-- SVG Favicon: coral rounded square with >_ -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a59'/%3E%3Cpath d='M18 22l12 10-12 10' fill='none' stroke='%230b0d10' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='34' y1='42' x2='46' y2='42' stroke='%230b0d10' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>document.documentElement.classList.add('js');</script>
+
+  <!-- Apply saved theme before paint to prevent flash -->
+  <script>
+    (function () {
+      document.documentElement.classList.add('js');
+      try {
+        var pref = localStorage.getItem('clipora-theme') || 'slate';
+        var resolved = pref === 'system'
+          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'slate')
+          : pref;
+        document.documentElement.setAttribute('data-theme', resolved);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
 
-  <header class="nav">
+  <header class="nav" id="top">
     <div class="wrap nav-in">
-      <a class="brand" href="#">
-        <img class="brand-logo" src="assets/logo.jpg" alt="Clipora" />
+      <a class="brand" href="#top">
+        <img class="brand-logo" src="assets/logo.jpg" width="1200" height="896" alt="Clipora logo" />
         <span class="ver">v0.1.0</span>
       </a>
 
       <nav class="links" aria-label="Primary">
+        <a href="#demo">Demo</a>
         <a href="#features">Features</a>
+        <a href="#shortcuts">Shortcuts</a>
         <a href="#themes">Themes</a>
         <a href="#install">Install</a>
       </nav>
 
       <div class="nav-actions">
-        <button id="mode-toggle-btn" class="mode-toggle" type="button" aria-label="Toggle dark or light theme">Light Mode</button>
-        <a class="btn btn-ghost" href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <button id="mode-toggle-btn" class="mode-toggle" type="button" aria-label="Toggle dark or light theme">Light mode</button>
+        <a class="btn btn-ghost" href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
       </div>
     </div>
   </header>
 
   <main id="main">
-    <!-- Hero -->
+    <!-- Hero (single-column, left-aligned) -->
     <section class="hero wrap">
-      <div class="hero-grid">
-        <div>
-          <p class="eyebrow">Wayland · COSMIC Desktop · Quickshell</p>
-          <h1>Your clipboard, at the <span class="accent">speed of thought.</span></h1>
-          <p class="lead">
-            A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your overlay, and capture screen text with local OCR.
-          </p>
+      <div class="hero-inner">
+        <p class="eyebrow">Wayland · COSMIC Desktop · Quickshell</p>
+        <h1>Your clipboard, at the <span class="accent">speed of thought.</span></h1>
+        <p class="lead">
+          A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your overlay, and capture screen text with local OCR.
+        </p>
 
-          <div class="cta">
-            <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
-            <div class="cmd">
-              <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
-              <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
-            </div>
+        <div class="cta">
+          <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
+          <div class="cmd">
+            <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
+            <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
           </div>
-
-          <ul class="keys">
-            <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
-            <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
-            <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
-            <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
-          </ul>
         </div>
 
-        <div class="hero-art reveal">
-          <img src="assets/archivist-hero.jpg" alt="Clipora Cyber-Archivist mascot holding a holographic clipboard" />
-          <span class="hero-art-tag">CLIPORA // WAYLAND ARCHIVIST</span>
-        </div>
+        <ul class="keys">
+          <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
+          <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
+          <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
+          <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
+        </ul>
       </div>
 
       <!-- Real Clipora Screenshot -->
@@ -76,38 +100,49 @@
           <span>clipora — live COSMIC Desktop overlay (click to zoom)</span>
         </div>
         <button class="zoom" type="button" data-zoom="assets/clipboard-main.jpg" aria-label="Zoom Clipora main overlay screenshot">
-          <img src="assets/clipboard-main.jpg" alt="Real screenshot of Clipora two-pane clipboard manager running on COSMIC Desktop" />
+          <img class="hero-shot-img" src="assets/clipboard-main.jpg" width="1283" height="883" alt="Clipora two-pane clipboard manager running on COSMIC Desktop" />
         </button>
       </figure>
     </section>
 
+    <!-- Demo: See it in motion -->
+    <section id="demo" class="section wrap reveal">
+      <p class="eyebrow">See it in motion</p>
+      <h2>From shortcut to pasted snippet in seconds.</h2>
+      <p class="section-sub">Press <kbd>Super + V</kbd>, type to filter or create a snippet, and press <kbd>Enter</kbd> to paste.</p>
+      <!-- TODO(owner): Record a 10-second demo clip (Super+V, type, Enter) and save it as docs/assets/demo.mp4 -->
+      <div class="video-frame">
+        <video muted loop playsinline controls preload="none" poster="assets/clipboard-main.jpg" width="1283" height="883" aria-label="Clipora workflow demonstration">
+          <source src="assets/demo.mp4" type="video/mp4" />
+        </video>
+      </div>
+    </section>
+
     <!-- Features -->
     <section id="features" class="section wrap">
-      <p class="eyebrow">Built for Keyboard Flow</p>
+      <p class="eyebrow">Built for keyboard flow</p>
       <h2>Everything you copy, ready to shape.</h2>
-      <p class="section-sub">Native <code>wl-paste</code> watchers record clipboard offers without polling. Zero Electron overhead, zero cloud dependencies.</p>
+      <p class="section-sub">Native <code>wl-paste</code> watchers record clipboard offers without polling. Zero Electron overhead and zero cloud requests.</p>
 
       <!-- Feature 1: Fuzzy Search & Enter-to-Copy -->
       <div class="feature reveal">
         <div class="feature-text">
-          <p class="eyebrow">01 · Search &amp; Quick-Copy</p>
+          <p class="eyebrow">01 · Search &amp; quick-copy</p>
           <h3>Instant search, plus Enter-to-copy on empty queries.</h3>
           <p>
-            Start typing immediately to filter text, URLs, code, and images. If your query isn't in history yet, press <kbd>Enter</kbd> (or click the action pill) to copy what you typed and save it directly to history.
+            Start typing immediately to filter text, URLs, code, and images. If your query is not in history yet, press <kbd>Enter</kbd> or click the action pill to copy what you typed and save it to history.
           </p>
-          <div class="chibi-badge">
-            <img src="assets/chibi-enter.jpg" alt="Chibi mascot hugging Enter keycap" />
-            <span>Type anything unmatched &amp; hit <kbd>Enter</kbd> to copy</span>
-          </div>
         </div>
         <div class="feature-visual">
           <div class="mock">
-            <div class="mock-search">
-              <span class="slash">/</span>
-              <input id="demo-search-input" type="text" value="" placeholder="Try typing something new..." aria-label="Interactive fuzzy search demo" />
-              <span id="demo-search-count" class="count">3 matches</span>
+            <div>
+              <div class="mock-search">
+                <span class="slash">/</span>
+                <input id="demo-search-input" type="text" value="" placeholder="Try typing something new..." aria-label="Interactive fuzzy search demo" />
+                <span id="demo-search-count" class="count">3 matches</span>
+              </div>
+              <ul id="demo-search-list" class="mock-list"></ul>
             </div>
-            <ul id="demo-search-list" class="mock-list"></ul>
           </div>
         </div>
       </div>
@@ -115,10 +150,10 @@
       <!-- Feature 2: Window & Layout + Toggleable Editor Pane -->
       <div class="feature flip reveal">
         <div class="feature-text">
-          <p class="eyebrow">02 · Window &amp; Layout</p>
-          <h3>Custom overlay sizing &amp; toggleable Vim editor pane.</h3>
+          <p class="eyebrow">02 · Window &amp; layout</p>
+          <h3>Custom overlay sizing and toggleable Vim editor pane.</h3>
           <p>
-            Pick <strong>Compact</strong>, <strong>Default</strong>, or <strong>Large</strong> presets or fine-tune width (<code>440–1400 px</code>) and height (<code>340–1000 px</code>). Prefer a minimal single-column list? Hide the right-side editing pane in Settings.
+            Pick <strong>Compact</strong>, <strong>Default</strong>, or <strong>Large</strong> presets or fine-tune width (<code>440–1400 px</code>) and height (<code>340–1000 px</code>). Prefer a single-column list? Hide the right-side editing pane in Settings.
           </p>
           <button class="btn btn-ghost" type="button" data-toggle-pane>Hide editor pane</button>
         </div>
@@ -148,15 +183,15 @@
       <!-- Feature 3: Visual Settings & Category Reset -->
       <div class="feature reveal">
         <div class="feature-text">
-          <p class="eyebrow">03 · Settings &amp; Reset</p>
+          <p class="eyebrow">03 · Settings &amp; reset</p>
           <h3>Live settings with per-category reset.</h3>
           <p>
-            Tune Vim cursor styles, retention pruning, global shortcuts, appearance, and window layout from one visual window. Reset any individual category back to defaults—or reset everything cleanly.
+            Tune Vim cursor styles, retention pruning, global shortcuts, appearance, and window layout from one visual window. Reset any individual category back to defaults, or reset everything at once.
           </p>
         </div>
         <div class="feature-visual">
           <button class="zoom framed" type="button" data-zoom="assets/settings-general.jpg" aria-label="Zoom Clipora settings screenshot">
-            <img src="assets/settings-general.jpg" alt="Real screenshot of Clipora visual settings window" />
+            <img src="assets/settings-general.jpg" width="1316" height="1033" loading="lazy" alt="Clipora visual settings window" />
           </button>
         </div>
       </div>
@@ -164,32 +199,56 @@
       <!-- Feature 4: Local OCR & Privacy -->
       <div class="feature flip reveal">
         <div class="feature-text">
-          <p class="eyebrow">04 · Local OCR &amp; Privacy</p>
-          <h3>Screen-region OCR &amp; password-manager safety.</h3>
+          <p class="eyebrow">04 · Local OCR &amp; privacy</p>
+          <h3>Screen-region OCR and password-manager safety.</h3>
           <p>
-            Capture any region on screen and extract text 100% locally with <code>tesseract</code>, <code>grim</code>, and <code>slurp</code>. Clipboard offers flagged with <code>x-kde-passwordManagerHint</code> are automatically ignored and never written to disk.
+            Capture any region on screen and extract text locally with <code>tesseract</code>, <code>grim</code>, and <code>slurp</code>. Clipboard offers flagged with <code>x-kde-passwordManagerHint</code> are ignored and never written to disk.
           </p>
         </div>
         <div class="feature-visual">
-          <ol class="flow">
-            <li><span>1</span> Press <kbd>Super + Shift + S</kbd> or run <code>clipora ocr</code></li>
-            <li><span>2</span> Drag across any terminal, image, or video frame</li>
-            <li><span>3</span> Extracted text lands straight in your clipboard history</li>
-          </ol>
-          <div class="stats">
-            <div><strong>0</strong><span>Network requests</span></div>
-            <div><strong>52</strong><span>Passing tests</span></div>
-            <div><strong>MIT</strong><span>Open source</span></div>
+          <div class="visual-stack">
+            <ol class="flow">
+              <li><span>1</span> Press <kbd>Super + Shift + S</kbd> or run <code>clipora ocr</code></li>
+              <li><span>2</span> Drag across any terminal, image, or video frame</li>
+              <li><span>3</span> Extracted text lands straight in your clipboard history</li>
+            </ol>
+            <div class="stats">
+              <div><strong>0</strong><span>Network requests</span></div>
+              <div><strong>52</strong><span>Passing tests</span></div>
+              <div><strong>MIT</strong><span>Open source</span></div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Shortcuts -->
+    <section id="shortcuts" class="section wrap reveal">
+      <p class="eyebrow">Keyboard reference</p>
+      <h2>Core shortcuts at a glance.</h2>
+      <p class="section-sub">Designed for full keyboard control across list navigation, editing, and OCR capture.</p>
+
+      <ul class="shortcuts-grid">
+        <li><kbd>Super + V</kbd><span>Toggle clipboard overlay</span></li>
+        <li><kbd>Enter</kbd><span>Paste selected entry (or copy query)</span></li>
+        <li><kbd>Shift + Enter</kbd><span>Copy entry without auto-pasting</span></li>
+        <li><kbd>Tab</kbd><span>Switch between list and editor pane</span></li>
+        <li><kbd>Ctrl + P</kbd><span>Pin or unpin selected entry</span></li>
+        <li><kbd>Delete</kbd><span>Delete entry (with undo toast)</span></li>
+        <li><kbd>Super + Shift + S</kbd><span>Screen-region OCR capture</span></li>
+        <li><kbd>F1 / ?</kbd><span>In-app keyboard cheat sheet</span></li>
+      </ul>
+
+      <p class="shortcuts-more note">
+        <a href="https://github.com/amirlogs/clipora/blob/main/docs/keyboard-shortcuts.md" target="_blank" rel="noopener noreferrer">Full list of shortcuts and Vim bindings →</a>
+      </p>
+    </section>
+
     <!-- Themes -->
     <section id="themes" class="section wrap reveal">
-      <p class="eyebrow">7 Built-in Themes</p>
+      <p class="eyebrow">7 built-in themes</p>
       <h2>Try Clipora's themes right on this page.</h2>
-      <p class="section-sub">Switch between dark, OLED, pastel, and light palettes—including System Auto.</p>
+      <p class="section-sub">Switch between dark, OLED, pastel, and light palettes, or follow your system preference.</p>
 
       <div class="theme-grid">
         <button type="button" data-theme-btn="slate" aria-pressed="true"><span class="sw" style="--b:#0b0d10;--a:#ff7a59"></span>Dark Slate</button>
@@ -197,23 +256,43 @@
         <button type="button" data-theme-btn="mocha" aria-pressed="false"><span class="sw" style="--b:#1e1e2e;--a:#fab387"></span>Catppuccin Mocha</button>
         <button type="button" data-theme-btn="nord" aria-pressed="false"><span class="sw" style="--b:#2e3440;--a:#88c0d0"></span>Nord Frost</button>
         <button type="button" data-theme-btn="dracula" aria-pressed="false"><span class="sw" style="--b:#282a36;--a:#ff79c6"></span>Dracula</button>
-        <button type="button" data-theme-btn="light" aria-pressed="false"><span class="sw" style="--b:#fafafa;--a:#d9441f"></span>Clean Light</button>
+        <button type="button" data-theme-btn="light" aria-pressed="false"><span class="sw" style="--b:#fafafa;--a:#c83b18"></span>Clean Light</button>
         <button type="button" data-theme-btn="system" aria-pressed="false"><span class="sw" style="--b:#0b0d10;--a:#fafafa"></span>System Auto</button>
       </div>
     </section>
 
-    <!-- Verified Install -->
+    <!-- Compatibility & Install -->
     <section id="install" class="section wrap reveal">
-      <p class="eyebrow">Verified Installation</p>
-      <h2>Install on Fedora + COSMIC Desktop <span class="badge">Tested</span></h2>
-      <p class="section-sub">Install dependencies via <code>dnf</code> and <code>quickshell</code> via Copr, then clone and run the installer.</p>
+      <p class="eyebrow">Compatibility &amp; installation</p>
+      <h2>Install from Git source.</h2>
+      <p class="section-sub">Verified on Fedora with COSMIC Desktop. Install dependencies first, then run the local installer.</p>
 
-      <div class="install-banner">
-        <div class="install-banner-bg" aria-hidden="true"></div>
-        <div class="install-inner">
+      <!-- Compatibility 3-row list -->
+      <ul class="compat-list">
+        <li>
+          <span><strong>Fedora + COSMIC Desktop</strong> (<code>cosmic-comp</code>)</span>
+          <span class="compat-status ok">Tested</span>
+        </li>
+        <li>
+          <span><strong>Other Wayland compositors</strong> (Sway, Hyprland, Wayfire, River)</span>
+          <span class="compat-status muted">Untested · requires layer-shell</span>
+        </li>
+        <li>
+          <span><strong>GNOME / Mutter</strong> (lacks layer-shell and virtual-keyboard protocols)</span>
+          <span class="compat-status muted">Not supported</span>
+        </li>
+      </ul>
+
+      <div class="tabs">
+        <div class="tablist" role="tablist" aria-label="Installation options">
+          <button id="tab-fedora" type="button" role="tab" aria-selected="true" aria-controls="panel-fedora" tabindex="0">Fedora + COSMIC</button>
+          <button id="tab-other" type="button" role="tab" aria-selected="false" aria-controls="panel-other" tabindex="-1">Other distros</button>
+        </div>
+
+        <div id="panel-fedora" class="install-box" role="tabpanel" aria-labelledby="tab-fedora">
           <div class="code">
             <div class="code-head">
-              <span>1. Install dependencies &amp; Quickshell (Fedora)</span>
+              <span>1. Install dependencies and Quickshell (Fedora)</span>
               <button class="copy" type="button" data-copy-target="#dnf-cmd">Copy</button>
             </div>
             <pre><code id="dnf-cmd">sudo dnf install -y wl-clipboard wtype jq tesseract tesseract-langpack-eng grim slurp
@@ -222,7 +301,7 @@ sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell</code
 
           <div class="code">
             <div class="code-head">
-              <span>2. Clone &amp; run installer (with Super+V shortcut)</span>
+              <span>2. Clone and run installer (with Super+V shortcut)</span>
               <button class="copy" type="button" data-copy-target="#git-install-cmd">Copy</button>
             </div>
             <pre><code id="git-install-cmd">git clone https://github.com/amirlogs/clipora.git
@@ -232,7 +311,24 @@ cd clipora
 
           <p class="note">
             Test opening the overlay with <code>clipora toggle</code> or open visual preferences with <code>clipora settings</code>.
-            See the full <a href="https://github.com/amirlogs/clipora/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a> for CLI flags and troubleshooting.
+            See the <a href="https://github.com/amirlogs/clipora/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a> for CLI flags and troubleshooting.
+          </p>
+        </div>
+
+        <div id="panel-other" class="install-box" role="tabpanel" aria-labelledby="tab-other" hidden>
+          <p class="note">
+            Package names differ across distributions. Ensure the required tools are installed before running <code>./scripts/install.sh</code>:
+          </p>
+          <div class="code">
+            <div class="code-head">
+              <span>Required and optional dependencies</span>
+              <button class="copy" type="button" data-copy-target="#deps-list">Copy</button>
+            </div>
+            <pre><code id="deps-list">Required: quickshell, wl-clipboard (wl-paste, wl-copy), jq
+Optional: wtype (auto-paste), tesseract, grim, slurp (OCR), xdg-utils</code></pre>
+          </div>
+          <p class="note">
+            For Sway and Hyprland manual keybinding snippets, see the <a href="https://github.com/amirlogs/clipora/blob/main/README.md#keybinding-setup" target="_blank" rel="noopener noreferrer">Keybinding Setup</a> section in the README.
           </p>
         </div>
       </div>
@@ -240,15 +336,23 @@ cd clipora
       <div class="faq">
         <details>
           <summary>Where is my clipboard history stored?</summary>
-          <p>All history is saved locally at <code>~/.local/state/clipora/clipboard-history.json</code>, with cached images under <code>~/.local/state/clipora/images/</code>.</p>
+          <p>All history is stored locally at <code>~/.local/state/clipora/clipboard-history.json</code> as plaintext JSON, with copied images cached under <code>~/.local/state/clipora/images/</code>.</p>
         </details>
         <details>
           <summary>Are passwords from Bitwarden, 1Password, or KeePassXC saved?</summary>
-          <p>No. Entries flagged with <code>x-kde-passwordManagerHint</code> are ignored and never written to disk.</p>
+          <p>No. Clipboard entries flagged with <code>x-kde-passwordManagerHint</code> are automatically ignored and never written to disk.</p>
         </details>
         <details>
           <summary>How do I uninstall Clipora?</summary>
-          <p>Run <code>./scripts/uninstall.sh</code> from the cloned repository, or run <code>clipora kill</code> and remove <code>~/.local/bin/clipora</code> and <code>~/.config/autostart/clipora.desktop</code>.</p>
+          <p>Run <code>./scripts/uninstall.sh</code> from the repository, or run <code>clipora kill</code> and remove <code>~/.local/share/clipora</code>, <code>~/.local/bin/clipora</code>, <code>~/.local/share/applications/clipora.desktop</code>, and <code>~/.config/autostart/clipora.desktop</code>.</p>
+        </details>
+        <details>
+          <summary>Does Clipora work on GNOME?</summary>
+          <p>No. GNOME / Mutter lacks the <code>zwlr_layer_shell_v1</code> and virtual-keyboard protocols that the Quickshell overlay requires.</p>
+        </details>
+        <details>
+          <summary>Does Clipora send any data over the network?</summary>
+          <p>No. Clipboard watching, history storage, and screen OCR via <code>tesseract</code> run 100% locally on your machine with zero network requests.</p>
         </details>
       </div>
     </section>
@@ -256,11 +360,13 @@ cd clipora
 
   <footer class="footer">
     <div class="wrap foot-in">
-      <span>Clipora · MIT License · © 2026 Amir Ali &amp; contributors</span>
+      <span>Clipora · MIT License · © 2026 Amir Ali and contributors</span>
       <nav aria-label="Footer">
-        <a href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+        <a href="https://github.com/amirlogs/clipora/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
         <a href="https://github.com/amirlogs/clipora/blob/main/docs/keyboard-shortcuts.md" target="_blank" rel="noopener noreferrer">Shortcuts</a>
-        <a href="https://github.com/amirlogs/clipora/blob/main/docs/vim-mode.md" target="_blank" rel="noopener noreferrer">Vim Mode</a>
+        <a href="https://github.com/amirlogs/clipora/blob/main/docs/vim-mode.md" target="_blank" rel="noopener noreferrer">Vim mode</a>
+        <a href="#top">Back to top ↑</a>
       </nav>
     </div>
   </footer>
