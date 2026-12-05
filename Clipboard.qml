@@ -988,6 +988,25 @@ Item {
     }
   }
 
+  function copySearchQuery(copyOnly) {
+    var text = root.filterText
+    if (!text || text.trim().length === 0) return false
+    root.addClipboardEntry({ type: "text", text: text, source: "search" })
+    var autoPaste = !copyOnly && (root.settings.general && root.settings.general.autoPaste === true)
+    if (autoPaste) {
+      root.opened = false
+      Quickshell.execDetached([root.pasteTextScript, "--universal", "--history-index", "0"])
+    } else {
+      if (root.settings.general.closeOnCopy) root.opened = false
+      else {
+        root.setFilter("")
+        root.showToast("Copied to clipboard", false)
+      }
+      Quickshell.execDetached([root.pasteTextScript, "--copy-only", "--history-index", "0"])
+    }
+    return true
+  }
+
   function copySelected(row) {
     if (!row) return
     if (root.settings.general.closeOnCopy) root.opened = false
@@ -1538,7 +1557,9 @@ Item {
               root.selectAbsolute(displayModel.count - 1)
               event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              if (root.cursorActive && (event.modifiers & Qt.AltModifier)) root.openIndex(root.selectedIndex)
+              if (displayModel.count === 0 && root.filterText.trim().length > 0) {
+                root.copySearchQuery(!!(event.modifiers & Qt.ShiftModifier))
+              } else if (root.cursorActive && (event.modifiers & Qt.AltModifier)) root.openIndex(root.selectedIndex)
               else if (root.cursorActive && (event.modifiers & Qt.ShiftModifier)) root.alternateActivateIndex(root.selectedIndex)
               else if (root.cursorActive) root.activateIndex(root.selectedIndex)
               else if (displayModel.count > 0) root.cursorActive = true
@@ -2661,6 +2682,40 @@ Item {
               horizontalAlignment: Text.AlignHCenter
               width: parent.width
               elide: Text.ElideRight
+            }
+
+            Rectangle {
+              visible: root.filterText.trim().length > 0
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: Math.min(parent.width - Style.space(24), copyQueryLabel.implicitWidth + Style.space(24))
+              height: Style.space(32)
+              radius: Math.max(6, root.cornerRadius - 2)
+              color: copyQueryMouse.containsMouse ? Util.alpha(root.selectedText, 0.22) : root.selectedBackground
+              border.width: Style.normalBorderWidth
+              border.color: Util.alpha(root.selectedText, copyQueryMouse.containsMouse ? 0.75 : 0.45)
+
+              Text {
+                id: copyQueryLabel
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Style.space(16))
+                textFormat: Text.PlainText
+                text: "↵ Press Enter to copy “" + root.filterText + "”"
+                color: root.selectedText
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+              }
+
+              MouseArea {
+                id: copyQueryMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: function(mouse) {
+                  root.copySearchQuery(!!(mouse && (mouse.modifiers & Qt.ShiftModifier)))
+                }
+              }
             }
           }
         }
