@@ -27,8 +27,9 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ## Features
 
-- **Instant search**: fuzzy search across text, URLs, code, and images, with All / Pinned tabs and type filters.
-- **Two-pane editor**: edit any entry in place, with undo/redo and in-entry search (`Ctrl+F`).
+- **Instant search & quick-copy**: fuzzy search across text, URLs, code, and images, with All / Pinned tabs, type filters, and instant **Enter-to-copy** when typing a new snippet with no matches.
+- **Two-pane editor (toggleable)**: edit any entry in place with undo/redo and in-entry search (`Ctrl+F`), or hide the right-side pane in **Window & Layout** for a compact single-column list.
+- **Customizable window size**: choose **Compact**, **Default**, or **Large** presets or dial in exact width (`440–1400 px`) and height (`340–1000 px`).
 - **Optional Vim mode**: motions, operators (`ciw`, `di(`, `dd`), visual modes, and `/` search.
 - **Screen OCR**: select a screen region and the text goes straight to your clipboard (local `tesseract` + `grim`).
 - **Privacy-aware**: ignores password-manager clipboard flags. Retention limits and automatic pruning.
@@ -173,7 +174,7 @@ Copy text, links, or images as usual, then press `Super+V` to open Clipora.
 |-----|--------|
 | `Super+V` | Open / close overlay |
 | `↑` `↓` | Move through entries |
-| `Enter` | Paste selected entry |
+| `Enter` | Paste selected entry (or copy & save typed search query when no matches) |
 | `Shift+Enter` | Copy without pasting |
 | `Ctrl+P` | Pin / unpin selected entry |
 | `Delete` | Delete entry (with undo toast) |
@@ -214,23 +215,23 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 
 ### CLI Reference
 
-```bash
-clipora toggle            # Open if closed, close if open
-clipora open              # Open explicitly
-clipora close             # Close explicitly
-clipora status            # Output daemon state ("opened" or "closed")
-clipora ocr               # Trigger screen OCR directly
-clipora settings          # Open visual settings window
-clipora install-shortcut  # Configure desktop shortcut
-clipora --daemon          # Run in foreground (for debugging)
-clipora kill              # Stop daemon and background watchers
-```
+| Command | Action |
+|---|---|
+| `clipora toggle` | Open if closed, close if open |
+| `clipora open` | Open explicitly |
+| `clipora close` | Close explicitly |
+| `clipora status` | Output daemon state (`opened` or `closed`) |
+| `clipora ocr` | Trigger screen OCR directly |
+| `clipora settings` | Open visual settings window |
+| `clipora install-shortcut` | Configure desktop shortcut |
+| `clipora --daemon` | Run in foreground (for debugging) |
+| `clipora kill` | Stop daemon and background watchers |
 
 ---
 
 ## Configuration & Privacy
 
-- **Settings**: Press `Ctrl+,` inside Clipora or run `clipora settings`.
+- **Settings**: Press `Ctrl+,` inside Clipora or run `clipora settings`. Use **Window & Layout** to adjust overlay dimensions (`440–1400 × 340–1000 px`) or toggle the right-side editor pane, and use the **Reset** button on any category page (or **Reset to Defaults**) to restore defaults.
 - **History Storage**: All history is stored locally at `~/.local/state/clipora/clipboard-history.json` as plaintext JSON. Copied images are cached under `~/.local/state/clipora/images/`.
 - **Password Manager Protection**: Clipboard entries flagged with `x-kde-passwordManagerHint` (Bitwarden, 1Password, KeePassXC) are automatically ignored and never saved to disk.
 - **Retention Limits**: Set maximum entries (100 to 1000 or unlimited) and age-based cleanup in Settings. Pinned items are protected from pruning.
