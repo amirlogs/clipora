@@ -1,503 +1,276 @@
 <!DOCTYPE html>
-<html lang="en" class="dark scroll-smooth">
+<html lang="en" data-theme="slate">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0d10" />
   <title>Clipora — Your Clipboard, at the Speed of Thought.</title>
-  <meta name="description" content="A fast, keyboard-driven Wayland clipboard manager for COSMIC Desktop. Fuzzy search, Enter-to-copy, toggleable two-pane Vim editor, local Screen OCR, and 7 built-in themes." />
-  <link rel="icon" type="image/svg+xml" href="../assets/icons/clipora.svg" />
-  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            obsidian: '#090b10',
-            slateGlass: '#0f131c',
-            hairline: '#1b2130',
-            indigoGlow: '#6366f1',
-            cyberCyan: '#22d3ee',
-            sakuraNeon: '#f472b6',
-          },
-          fontFamily: {
-            display: ['"Space Grotesk"', 'system-ui', 'sans-serif'],
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          }
-        }
-      }
-    };
-  </script>
+  <meta name="description" content="A fast, keyboard-driven Wayland clipboard manager for COSMIC Desktop. Fuzzy search, Enter-to-copy, toggleable two-pane Vim editor, customizable window sizing, local Screen OCR, and 7 built-in themes." />
+  <link rel="icon" type="image/svg+xml" href="assets/logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --accent: #6366f1;
-      --accent-2: #22d3ee;
-      --accent-3: #f472b6;
-    }
-    body {
-      background-color: #090b10;
-      color: #f1f5f9;
-      overflow-x: hidden;
-    }
-    .dot-grid {
-      background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
-      background-size: 24px 24px;
-    }
-    .glass-panel {
-      background: linear-gradient(180deg, rgba(17, 22, 34, 0.78) 0%, rgba(11, 14, 22, 0.88) 100%);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-    }
-    .glass-panel:hover {
-      border-color: rgba(99, 102, 241, 0.35);
-    }
-    .hud-chamfer {
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-    }
-    .keycap {
-      background: linear-gradient(180deg, #1a2030 0%, #10141f 100%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-bottom: 2px solid #2b3550;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px -2px rgba(99, 102, 241, 0.25);
-    }
-    .anime-blend {
-      mix-blend-mode: lighten;
-      mask-image: radial-gradient(ellipse 88% 88% at 50% 45%, #000 58%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 88% 88% at 50% 45%, #000 58%, transparent 100%);
-    }
-    .logo-invert-blend {
-      filter: invert(1) hue-rotate(180deg) contrast(1.15);
-      mix-blend-mode: screen;
-    }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-8px); }
-    }
-    .float-slow {
-      animation: floatSlow 6s ease-in-out infinite;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>document.documentElement.classList.add('js');</script>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="font-sans antialiased selection:bg-indigoGlow/35 selection:text-white">
-  <div class="relative min-h-screen dot-grid flex flex-col">
+<body>
+  <a class="skip" href="#main">Skip to content</a>
 
-    <!-- Ambient Rim-Light Glows -->
-    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden z-0">
-      <div class="absolute -top-32 right-[-10%] w-[680px] h-[520px] rounded-full bg-sakuraNeon/15 blur-[130px]"></div>
-      <div class="absolute top-24 left-[-8%] w-[560px] h-[460px] rounded-full bg-indigoGlow/15 blur-[130px]"></div>
-      <div class="absolute bottom-[-10%] left-1/3 w-[600px] h-[400px] rounded-full bg-cyberCyan/10 blur-[140px]"></div>
+  <header class="nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="#">
+        <img class="brand-logo" src="assets/logo.jpg" alt="Clipora" />
+        <span class="ver">v0.1.0</span>
+      </a>
+
+      <nav class="links" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#themes">Themes</a>
+        <a href="#install">Install</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="mode-toggle-btn" class="mode-toggle" type="button" aria-label="Toggle dark or light theme">Light Mode</button>
+        <a class="btn btn-ghost" href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
     </div>
+  </header>
 
-    <!-- Top Navigation -->
-    <header class="sticky top-0 z-50 border-b border-white/10 bg-obsidian/75 backdrop-blur-xl">
-      <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-        <a href="#" class="flex items-center gap-3 group">
-          <img src="assets/logo.jpg" alt="Clipora Logo" class="h-8 w-auto object-contain logo-invert-blend" />
-          <span class="hidden sm:inline-flex items-center rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 font-mono text-xs text-cyberCyan">v0.1.0</span>
-        </a>
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero wrap">
+      <div class="hero-grid">
+        <div>
+          <p class="eyebrow">Wayland · COSMIC Desktop · Quickshell</p>
+          <h1>Your clipboard, at the <span class="accent">speed of thought.</span></h1>
+          <p class="lead">
+            A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your overlay, and capture screen text with local OCR.
+          </p>
 
-        <nav aria-label="Primary" class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-400">
-          <a href="#showcase" class="hover:text-white transition-colors">Preview</a>
-          <a href="#features" class="hover:text-white transition-colors">Features</a>
-          <a href="#themes" class="hover:text-white transition-colors">Themes</a>
-          <a href="#install" class="hover:text-white transition-colors">Install</a>
-        </nav>
+          <div class="cta">
+            <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
+            <div class="cmd">
+              <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
+              <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
+            </div>
+          </div>
 
-        <div class="flex items-center gap-3">
-          <a href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center gap-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-indigoGlow/50 px-4 py-1.5 text-sm font-semibold text-slate-100 transition-all">
-            <svg class="w-4 h-4 text-cyberCyan" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/></svg>
-            <span>GitHub</span>
-          </a>
+          <ul class="keys">
+            <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
+            <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
+            <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
+            <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
+          </ul>
+        </div>
+
+        <div class="hero-art reveal">
+          <img src="assets/archivist-hero.jpg" alt="Clipora Cyber-Archivist mascot holding a holographic clipboard" />
+          <span class="hero-art-tag">CLIPORA // WAYLAND ARCHIVIST</span>
         </div>
       </div>
-    </header>
 
-    <main class="relative z-10 flex-1">
-      <!-- 1. HERO SECTION -->
-      <section class="max-w-7xl mx-auto px-5 sm:px-8 pt-12 pb-16 lg:pt-16 lg:pb-24">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-
-          <!-- Left Column -->
-          <div class="lg:col-span-6 flex flex-col gap-6">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <span class="inline-flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-1 font-mono text-xs text-slate-200">
-                <span class="w-2 h-2 rounded-full bg-cyberCyan shadow-[0_0_10px_#22d3ee]"></span>
-                Wayland Native
-              </span>
-              <span class="inline-flex items-center rounded-full bg-white/5 border border-sakuraNeon/35 px-3 py-1 font-mono text-xs text-sakuraNeon">
-                COSMIC Desktop
-              </span>
-              <span class="inline-flex items-center rounded-full bg-white/5 border border-indigoGlow/35 px-3 py-1 font-mono text-xs text-indigo-300">
-                Quickshell + QML
-              </span>
-            </div>
-
-            <div class="space-y-4">
-              <h1 class="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.06] text-white">
-                Your Clipboard,<br />
-                <span class="bg-gradient-to-r from-indigo-400 via-cyberCyan to-sakuraNeon bg-clip-text text-transparent">
-                  at the Speed of Thought.
-                </span>
-              </h1>
-              <p class="text-base sm:text-lg text-slate-400 max-w-xl leading-relaxed">
-                A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your HUD to taste, and capture screen text with local OCR.
-              </p>
-            </div>
-
-            <!-- CTA + Copyable Git Clone -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-              <a href="#install"
-                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigoGlow hover:bg-indigo-500 text-white px-5 py-3 text-sm font-semibold shadow-[0_0_28px_-4px_rgba(99,102,241,0.65)] transition-all shrink-0">
-                <span>Install on Fedora + COSMIC</span>
-                <span aria-hidden="true">→</span>
-              </a>
-
-              <div class="glass-panel rounded-lg px-3.5 py-2 flex items-center justify-between gap-3 flex-1 min-w-0">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="font-mono text-xs text-sakuraNeon select-none">$</span>
-                  <code id="hero-cmd" class="font-mono text-xs sm:text-sm text-cyberCyan truncate">git clone https://github.com/amirlogs/clipora.git</code>
-                </div>
-                <button type="button" data-copy="git clone https://github.com/amirlogs/clipora.git"
-                        class="copy-btn shrink-0 rounded px-2 py-1 text-xs font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-cyberCyan transition-colors">
-                  Copy
-                </button>
-              </div>
-            </div>
-
-            <!-- Keycap Strip -->
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5 pt-2 text-xs text-slate-400">
-              <div class="flex items-center gap-2">
-                <kbd class="keycap rounded px-2 py-1 font-mono text-slate-200">Super + V</kbd>
-                <span>Summon HUD</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <kbd class="keycap rounded px-2 py-1 font-mono text-cyberCyan">Enter</kbd>
-                <span>Paste or quick-copy</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <kbd class="keycap rounded px-2 py-1 font-mono text-sakuraNeon">Tab</kbd>
-                <span>Vim editor pane</span>
-              </div>
-              <div class="flex items-center gap-2">
-                <kbd class="keycap rounded px-2 py-1 font-mono text-slate-200">Super + Shift + S</kbd>
-                <span>Screen OCR</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Cyber-Archivist Key Visual + Real Clipora Screenshot -->
-          <div class="lg:col-span-6 relative">
-            <div class="relative flex justify-end pointer-events-none select-none">
-              <div class="relative w-64 sm:w-80 -mb-28 sm:-mb-32 mr-0 sm:mr-2 z-0 float-slow">
-                <img src="assets/archivist-hero.jpg" alt="Clipora Cyber-Archivist Mascot"
-                     class="w-full h-auto object-contain anime-blend" />
-              </div>
-            </div>
-
-            <!-- Real Clipora Screenshot Frame -->
-            <div id="showcase" class="relative z-10 glass-panel rounded-xl overflow-hidden shadow-[0_30px_80px_-15px_rgba(0,0,0,0.9),0_0_40px_-12px_rgba(99,102,241,0.35)]">
-              <div class="px-4 py-2.5 border-b border-white/10 bg-black/40 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-sakuraNeon/85"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-cyberCyan/85"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-indigoGlow/85"></span>
-                  <span class="font-mono text-xs text-slate-400 ml-2">clipora — live COSMIC overlay</span>
-                </div>
-                <span class="hud-chamfer bg-indigoGlow/20 border border-indigoGlow/40 px-2.5 py-0.5 font-mono text-[11px] text-indigo-200">REAL CAPTURE</span>
-              </div>
-              <div class="bg-obsidian p-1.5">
-                <img src="assets/clipboard-main.jpg" alt="Real screenshot of Clipora clipboard overlay on COSMIC Desktop"
-                     class="w-full h-auto rounded-lg object-cover border border-white/5" />
-              </div>
-            </div>
-          </div>
-
+      <!-- Real Clipora Screenshot -->
+      <figure class="shot reveal">
+        <div class="shot-bar">
+          <i></i><i></i><i></i>
+          <span>clipora — live COSMIC Desktop overlay (click to zoom)</span>
         </div>
-      </section>
+        <button class="zoom" type="button" data-zoom="assets/clipboard-main.jpg" aria-label="Zoom Clipora main overlay screenshot">
+          <img src="assets/clipboard-main.jpg" alt="Real screenshot of Clipora two-pane clipboard manager running on COSMIC Desktop" />
+        </button>
+      </figure>
+    </section>
 
-      <!-- 2. INTERACTIVE BENTO FEATURES -->
-      <section id="features" class="max-w-7xl mx-auto px-5 sm:px-8 py-16 border-t border-white/10">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-widest text-cyberCyan mb-2">Built for Keyboard Flow</p>
-            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">Everything You Copy, Ready to Shape</h2>
+    <!-- Features -->
+    <section id="features" class="section wrap">
+      <p class="eyebrow">Built for Keyboard Flow</p>
+      <h2>Everything you copy, ready to shape.</h2>
+      <p class="section-sub">Native <code>wl-paste</code> watchers record clipboard offers without polling. Zero Electron overhead, zero cloud dependencies.</p>
+
+      <!-- Feature 1: Fuzzy Search & Enter-to-Copy -->
+      <div class="feature reveal">
+        <div class="feature-text">
+          <p class="eyebrow">01 · Search &amp; Quick-Copy</p>
+          <h3>Instant search, plus Enter-to-copy on empty queries.</h3>
+          <p>
+            Start typing immediately to filter text, URLs, code, and images. If your query isn't in history yet, press <kbd>Enter</kbd> (or click the action pill) to copy what you typed and save it directly to history.
+          </p>
+          <div class="chibi-badge">
+            <img src="assets/chibi-enter.jpg" alt="Chibi mascot hugging Enter keycap" />
+            <span>Type anything unmatched &amp; hit <kbd>Enter</kbd> to copy</span>
           </div>
-          <p class="text-sm text-slate-400 max-w-md">
-            Native Wayland <code class="font-mono text-slate-200">wl-paste</code> watchers record offers without polling. Zero Electron overhead.
+        </div>
+        <div class="feature-visual">
+          <div class="mock">
+            <div class="mock-search">
+              <span class="slash">/</span>
+              <input id="demo-search-input" type="text" value="" placeholder="Try typing something new..." aria-label="Interactive fuzzy search demo" />
+              <span id="demo-search-count" class="count">3 matches</span>
+            </div>
+            <ul id="demo-search-list" class="mock-list"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 2: Window & Layout + Toggleable Editor Pane -->
+      <div class="feature flip reveal">
+        <div class="feature-text">
+          <p class="eyebrow">02 · Window &amp; Layout</p>
+          <h3>Custom overlay sizing &amp; toggleable Vim editor pane.</h3>
+          <p>
+            Pick <strong>Compact</strong>, <strong>Default</strong>, or <strong>Large</strong> presets or fine-tune width (<code>440–1400 px</code>) and height (<code>340–1000 px</code>). Prefer a minimal single-column list? Hide the right-side editing pane in Settings.
+          </p>
+          <button class="btn btn-ghost" type="button" data-toggle-pane>Hide editor pane</button>
+        </div>
+        <div class="feature-visual">
+          <div id="vim-mock" class="mock split">
+            <ul class="mock-list">
+              <li class="active"><code>clipora toggle</code> <span>1</span></li>
+              <li><code>sudo dnf install quickshell</code> <span>2</span></li>
+              <li><code>https://github.com/amirlogs/clipora</code> <span>3</span></li>
+              <li><code>~/.local/state/clipora/</code> <span>4</span></li>
+            </ul>
+            <div class="mock-editor">
+              <div class="ed-line"><span class="ln">1</span>{</div>
+              <div class="ed-line"><span class="ln">2</span>  "windowWidth": 875,</div>
+              <div class="ed-line"><span class="ln">3</span>  "windowHeight": 600,</div>
+              <div class="ed-line"><span class="ln">4</span>  "showEditorPane": true</div>
+              <div class="ed-line"><span class="ln">5</span>}</div>
+              <div class="ed-hints">
+                <span class="ed-status">-- NORMAL --</span>
+                <kbd>ciw</kbd><kbd>Ctrl+F</kbd><kbd>Esc</kbd>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 3: Visual Settings & Category Reset -->
+      <div class="feature reveal">
+        <div class="feature-text">
+          <p class="eyebrow">03 · Settings &amp; Reset</p>
+          <h3>Live settings with per-category reset.</h3>
+          <p>
+            Tune Vim cursor styles, retention pruning, global shortcuts, appearance, and window layout from one visual window. Reset any individual category back to defaults—or reset everything cleanly.
           </p>
         </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-          <!-- Card 1: Instant Fuzzy Search + Enter-to-Copy -->
-          <article class="lg:col-span-7 glass-panel rounded-xl p-6 flex flex-col justify-between gap-6 transition-colors">
-            <div class="flex items-start justify-between gap-4">
-              <div>
-                <h3 class="font-display text-xl font-semibold text-white">Instant Search &amp; Enter-to-Copy</h3>
-                <p class="text-sm text-slate-400 mt-1">Type to filter across text, URLs, and images. No match? Press <kbd class="font-mono text-cyberCyan">Enter</kbd> to copy &amp; save what you typed.</p>
-              </div>
-              <img src="assets/chibi-enter.jpg" alt="Enter to copy mascot" class="w-14 h-14 object-contain anime-blend shrink-0 hidden sm:block" />
-            </div>
-
-            <div class="rounded-lg bg-black/50 border border-white/10 overflow-hidden">
-              <div class="px-3.5 py-2.5 border-b border-white/10 flex items-center gap-2.5">
-                <span class="font-mono text-sm text-sakuraNeon">/</span>
-                <input id="demo-search" type="text" value="" placeholder="Type to test fuzzy search or unmatched Enter-to-copy..."
-                       class="w-full bg-transparent border-0 p-0 font-mono text-sm text-white placeholder:text-slate-500 focus:ring-0" />
-                <span id="demo-count" class="font-mono text-xs text-cyberCyan shrink-0">3 matches</span>
-              </div>
-              <div id="demo-results" class="p-2 flex flex-col gap-1 text-xs font-mono"></div>
-            </div>
-          </article>
-
-          <!-- Card 2: Toggleable Two-Pane Vim Editor & Custom Sizing -->
-          <article class="lg:col-span-5 glass-panel rounded-xl p-6 flex flex-col justify-between gap-6 transition-colors">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <h3 class="font-display text-xl font-semibold text-white">Window &amp; Layout Control</h3>
-                <p class="text-sm text-slate-400 mt-1">Resize (<code class="font-mono text-slate-200">440–1400 px</code>) or hide the right-side Vim editor pane for a compact single-column list.</p>
-              </div>
-              <button id="toggle-pane-btn" type="button"
-                      class="shrink-0 rounded-md bg-indigoGlow/20 hover:bg-indigoGlow/30 border border-indigoGlow/50 px-3 py-1.5 font-mono text-xs text-indigo-200 transition-colors">
-                Toggle Pane
-              </button>
-            </div>
-
-            <!-- Interactive Two-Pane / Single-Pane Wireframe -->
-            <div class="rounded-lg bg-black/50 border border-white/10 p-3 flex gap-2.5 h-44">
-              <div id="wireframe-list" class="flex-1 rounded bg-white/[0.04] border border-white/10 p-3 flex flex-col justify-between transition-all">
-                <div class="space-y-2">
-                  <div class="h-2.5 w-3/4 rounded bg-indigoGlow/60"></div>
-                  <div class="h-2 w-full rounded bg-white/15"></div>
-                  <div class="h-2 w-5/6 rounded bg-white/10"></div>
-                  <div class="h-2 w-2/3 rounded bg-white/10"></div>
-                </div>
-                <span class="font-mono text-[11px] text-slate-400">History List</span>
-              </div>
-              <div id="wireframe-editor" class="flex-1 rounded bg-white/[0.02] border border-cyberCyan/30 p-3 flex flex-col justify-between transition-all">
-                <div class="space-y-1.5 font-mono text-[11px] text-slate-300">
-                  <div><span class="text-sakuraNeon">ciw</span> · change word</div>
-                  <div><span class="text-cyberCyan">Ctrl+F</span> · find</div>
-                  <div><span class="text-indigo-300">Ctrl+Z</span> · undo</div>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="rounded bg-sakuraNeon/20 border border-sakuraNeon/40 px-1.5 py-0.5 font-mono text-[10px] text-sakuraNeon">VIM</span>
-                  <span class="font-mono text-[10px] text-slate-400">Editor Pane</span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <!-- Card 3: Real Settings Screenshot + Per-Category Reset -->
-          <article class="lg:col-span-6 glass-panel rounded-xl p-6 flex flex-col justify-between gap-5 transition-colors">
-            <div>
-              <h3 class="font-display text-xl font-semibold text-white">Visual Settings &amp; Category Reset</h3>
-              <p class="text-sm text-slate-400 mt-1">Configure Vim cursors, retention pruning, shortcuts, and Window &amp; Layout. Reset any individual category or all defaults cleanly.</p>
-            </div>
-            <div class="rounded-lg overflow-hidden border border-white/10 bg-black/50">
-              <img src="assets/settings-general.jpg" alt="Clipora visual settings window screenshot" class="w-full h-56 object-cover object-top" />
-            </div>
-          </article>
-
-          <!-- Card 4: Screen OCR + Privacy + Themes -->
-          <article id="themes" class="lg:col-span-6 glass-panel rounded-xl p-6 flex flex-col justify-between gap-6 transition-colors">
-            <div class="space-y-4">
-              <div>
-                <h3 class="font-display text-xl font-semibold text-white">100% Local OCR, Privacy &amp; 7 Themes</h3>
-                <p class="text-sm text-slate-400 mt-1">
-                  Extract screen text locally with <code class="font-mono text-slate-200">tesseract</code> + <code class="font-mono text-slate-200">grim</code>. Password-manager flags (<code class="font-mono text-slate-200">x-kde-passwordManagerHint</code>) are automatically ignored.
-                </p>
-              </div>
-
-              <!-- 7 Built-in Themes Interactive Swatches -->
-              <div class="space-y-2">
-                <p class="font-mono text-xs text-slate-400">Built-in themes:</p>
-                <div class="flex flex-wrap gap-2">
-                  <span class="rounded-full bg-[#1e222e] border border-[#7aa2f7]/50 px-3 py-1 text-xs font-medium text-slate-200">Dark Slate</span>
-                  <span class="rounded-full bg-black border border-white/25 px-3 py-1 text-xs font-medium text-white">OLED Black</span>
-                  <span class="rounded-full bg-[#1e1e2e] border border-[#cba6f7]/50 px-3 py-1 text-xs font-medium text-[#cdd6f4]">Catppuccin Mocha</span>
-                  <span class="rounded-full bg-[#2e3440] border border-[#88c0d0]/50 px-3 py-1 text-xs font-medium text-[#eceff4]">Nord Frost</span>
-                  <span class="rounded-full bg-[#282a36] border border-[#bd93f9]/50 px-3 py-1 text-xs font-medium text-[#f8f8f2]">Dracula</span>
-                  <span class="rounded-full bg-slate-100 border border-slate-300 px-3 py-1 text-xs font-medium text-slate-900">Clean Light</span>
-                  <span class="rounded-full bg-white/10 border border-white/20 px-3 py-1 text-xs font-medium text-slate-200">System Auto</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-3 pt-2 border-t border-white/10 font-mono text-xs">
-              <div class="rounded-lg bg-white/[0.03] border border-white/10 p-3">
-                <div class="text-cyberCyan font-semibold">0 Network</div>
-                <div class="text-slate-400 mt-0.5">Local JSON + OCR</div>
-              </div>
-              <div class="rounded-lg bg-white/[0.03] border border-white/10 p-3">
-                <div class="text-sakuraNeon font-semibold">52 Tests</div>
-                <div class="text-slate-400 mt-0.5">Node test suite</div>
-              </div>
-              <div class="rounded-lg bg-white/[0.03] border border-white/10 p-3">
-                <div class="text-indigo-300 font-semibold">MIT License</div>
-                <div class="text-slate-400 mt-0.5">Open source</div>
-              </div>
-            </div>
-          </article>
-
-        </div>
-      </section>
-
-      <!-- 3. VERIFIED INSTALLATION SECTION (with Tokyo Anime Desk Backdrop) -->
-      <section id="install" class="relative border-t border-white/10 overflow-hidden">
-        <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-0">
-          <img src="assets/tokyo-desk-bg.jpg" alt="" class="w-full h-full object-cover opacity-20" />
-          <div class="absolute inset-0 bg-gradient-to-b from-obsidian via-obsidian/70 to-obsidian"></div>
-        </div>
-
-        <div class="relative z-10 max-w-5xl mx-auto px-5 sm:px-8 py-20">
-          <div class="text-center max-w-2xl mx-auto mb-10">
-            <span class="inline-flex items-center rounded-full bg-sakuraNeon/15 border border-sakuraNeon/40 px-3 py-1 font-mono text-xs text-sakuraNeon mb-3">
-              Verified on Fedora + COSMIC Desktop
-            </span>
-            <h2 class="font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">Install from Git Source</h2>
-            <p class="text-sm sm:text-base text-slate-400 mt-2">
-              Three clean steps to install dependencies, link <code class="font-mono text-slate-200">clipora</code>, and start the Wayland daemon.
-            </p>
-          </div>
-
-          <div class="glass-panel rounded-2xl p-6 sm:p-8 space-y-6">
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-mono text-xs text-cyberCyan uppercase tracking-wider">1. Install Fedora Dependencies &amp; Quickshell</span>
-                <button type="button" data-copy="sudo dnf install -y wl-clipboard wtype jq tesseract tesseract-langpack-eng grim slurp && sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell"
-                        class="copy-btn rounded px-2.5 py-1 text-xs font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-cyberCyan transition-colors">
-                  Copy
-                </button>
-              </div>
-              <pre class="rounded-lg bg-black/65 border border-white/10 p-4 font-mono text-xs sm:text-sm text-slate-200 overflow-x-auto">sudo dnf install -y wl-clipboard wtype jq tesseract tesseract-langpack-eng grim slurp
-sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell</pre>
-            </div>
-
-            <div>
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-mono text-xs text-sakuraNeon uppercase tracking-wider">2. Clone &amp; Run Installer</span>
-                <button type="button" data-copy="git clone https://github.com/amirlogs/clipora.git && cd clipora && ./scripts/install.sh --with-shortcut"
-                        class="copy-btn rounded px-2.5 py-1 text-xs font-mono bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-cyberCyan transition-colors">
-                  Copy
-                </button>
-              </div>
-              <pre class="rounded-lg bg-black/65 border border-white/10 p-4 font-mono text-xs sm:text-sm text-slate-200 overflow-x-auto">git clone https://github.com/amirlogs/clipora.git
-cd clipora
-./scripts/install.sh --with-shortcut</pre>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-white/10 text-xs text-slate-400">
-              <span>Test overlay: <code class="font-mono text-cyberCyan">clipora toggle</code> · Settings: <code class="font-mono text-cyberCyan">clipora settings</code></span>
-              <a href="https://github.com/amirlogs/clipora/blob/main/README.md" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-white font-medium">
-                Read full README →
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Footer -->
-    <footer class="relative z-10 border-t border-white/10 bg-obsidian/90">
-      <div class="max-w-7xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-        <div class="flex items-center gap-3">
-          <span class="font-display font-semibold text-slate-200">Clipora</span>
-          <span>·</span>
-          <span>MIT License · © 2026 Amir Ali &amp; contributors</span>
-        </div>
-        <div class="flex items-center gap-5 font-mono">
-          <a href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer" class="hover:text-cyberCyan transition-colors">GitHub</a>
-          <a href="https://github.com/amirlogs/clipora/blob/main/docs/keyboard-shortcuts.md" target="_blank" rel="noopener noreferrer" class="hover:text-cyberCyan transition-colors">Shortcuts</a>
-          <a href="https://github.com/amirlogs/clipora/blob/main/docs/vim-mode.md" target="_blank" rel="noopener noreferrer" class="hover:text-cyberCyan transition-colors">Vim Mode</a>
+        <div class="feature-visual">
+          <button class="zoom framed" type="button" data-zoom="assets/settings-general.jpg" aria-label="Zoom Clipora settings screenshot">
+            <img src="assets/settings-general.jpg" alt="Real screenshot of Clipora visual settings window" />
+          </button>
         </div>
       </div>
-    </footer>
-  </div>
 
-  <script>
-    // Copy buttons
-    document.querySelectorAll('.copy-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var text = btn.getAttribute('data-copy') || '';
-        if (!navigator.clipboard) return;
-        navigator.clipboard.writeText(text).then(function () {
-          var prev = btn.textContent;
-          btn.textContent = 'Copied!';
-          btn.classList.add('text-cyberCyan');
-          setTimeout(function () {
-            btn.textContent = prev;
-            btn.classList.remove('text-cyberCyan');
-          }, 1400);
-        });
-      });
-    });
+      <!-- Feature 4: Local OCR & Privacy -->
+      <div class="feature flip reveal">
+        <div class="feature-text">
+          <p class="eyebrow">04 · Local OCR &amp; Privacy</p>
+          <h3>Screen-region OCR &amp; password-manager safety.</h3>
+          <p>
+            Capture any region on screen and extract text 100% locally with <code>tesseract</code>, <code>grim</code>, and <code>slurp</code>. Clipboard offers flagged with <code>x-kde-passwordManagerHint</code> are automatically ignored and never written to disk.
+          </p>
+        </div>
+        <div class="feature-visual">
+          <ol class="flow">
+            <li><span>1</span> Press <kbd>Super + Shift + S</kbd> or run <code>clipora ocr</code></li>
+            <li><span>2</span> Drag across any terminal, image, or video frame</li>
+            <li><span>3</span> Extracted text lands straight in your clipboard history</li>
+          </ol>
+          <div class="stats">
+            <div><strong>0</strong><span>Network requests</span></div>
+            <div><strong>52</strong><span>Passing tests</span></div>
+            <div><strong>MIT</strong><span>Open source</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    // Interactive Search + Enter-to-Copy demo
-    var sampleItems = [
-      { text: 'cosmic-comp --wayland-socket', meta: 'shell · 2s ago' },
-      { text: 'clipora settings --layout', meta: 'cli · 1m ago' },
-      { text: 'export XDG_CURRENT_DESKTOP=COSMIC', meta: 'env · 6m ago' }
-    ];
-    var searchInput = document.getElementById('demo-search');
-    var resultsBox = document.getElementById('demo-results');
-    var countEl = document.getElementById('demo-count');
+    <!-- Themes -->
+    <section id="themes" class="section wrap reveal">
+      <p class="eyebrow">7 Built-in Themes</p>
+      <h2>Try Clipora's themes right on this page.</h2>
+      <p class="section-sub">Switch between dark, OLED, pastel, and light palettes—including System Auto.</p>
 
-    function renderDemo(query) {
-      var q = (query || '').trim().toLowerCase();
-      var matches = sampleItems.filter(function (item) {
-        return !q || item.text.toLowerCase().indexOf(q) >= 0;
-      });
-      resultsBox.innerHTML = '';
-      if (matches.length > 0) {
-        countEl.textContent = matches.length + (matches.length === 1 ? ' match' : ' matches');
-        matches.forEach(function (item, idx) {
-          var row = document.createElement('div');
-          row.className = idx === 0
-            ? 'rounded px-3 py-2 bg-indigoGlow/20 border border-indigoGlow/50 flex items-center justify-between gap-2'
-            : 'rounded px-3 py-2 flex items-center justify-between gap-2 text-slate-400';
-          var left = document.createElement('span');
-          left.className = 'truncate';
-          left.textContent = item.text;
-          var right = document.createElement('span');
-          right.className = idx === 0 ? 'text-cyberCyan shrink-0' : 'text-slate-500 shrink-0';
-          right.textContent = idx === 0 ? 'Enter ↵' : item.meta;
-          row.appendChild(left);
-          row.appendChild(right);
-          resultsBox.appendChild(row);
-        });
-      } else {
-        countEl.textContent = '0 matches';
-        var empty = document.createElement('div');
-        empty.className = 'rounded px-3 py-3 bg-indigoGlow/15 border border-indigoGlow/40 text-center text-indigo-200';
-        empty.textContent = '↵ Press Enter to copy “' + query + '”';
-        resultsBox.appendChild(empty);
-      }
-    }
+      <div class="theme-grid">
+        <button type="button" data-theme-btn="slate" aria-pressed="true"><span class="sw" style="--b:#0b0d10;--a:#ff7a59"></span>Dark Slate</button>
+        <button type="button" data-theme-btn="oled" aria-pressed="false"><span class="sw" style="--b:#000000;--a:#ff7a59"></span>OLED Black</button>
+        <button type="button" data-theme-btn="mocha" aria-pressed="false"><span class="sw" style="--b:#1e1e2e;--a:#fab387"></span>Catppuccin Mocha</button>
+        <button type="button" data-theme-btn="nord" aria-pressed="false"><span class="sw" style="--b:#2e3440;--a:#88c0d0"></span>Nord Frost</button>
+        <button type="button" data-theme-btn="dracula" aria-pressed="false"><span class="sw" style="--b:#282a36;--a:#ff79c6"></span>Dracula</button>
+        <button type="button" data-theme-btn="light" aria-pressed="false"><span class="sw" style="--b:#fafafa;--a:#d9441f"></span>Clean Light</button>
+        <button type="button" data-theme-btn="system" aria-pressed="false"><span class="sw" style="--b:#0b0d10;--a:#fafafa"></span>System Auto</button>
+      </div>
+    </section>
 
-    if (searchInput) {
-      renderDemo('');
-      searchInput.addEventListener('input', function () {
-        renderDemo(searchInput.value);
-      });
-    }
+    <!-- Verified Install -->
+    <section id="install" class="section wrap reveal">
+      <p class="eyebrow">Verified Installation</p>
+      <h2>Install on Fedora + COSMIC Desktop <span class="badge">Tested</span></h2>
+      <p class="section-sub">Install dependencies via <code>dnf</code> and <code>quickshell</code> via Copr, then clone and run the installer.</p>
 
-    // Interactive Two-Pane / Single-Pane toggle
-    var toggleBtn = document.getElementById('toggle-pane-btn');
-    var editorPane = document.getElementById('wireframe-editor');
-    if (toggleBtn && editorPane) {
-      toggleBtn.addEventListener('click', function () {
-        var hidden = editorPane.classList.toggle('hidden');
-        toggleBtn.textContent = hidden ? 'Show Editor Pane' : 'Hide Editor Pane';
-      });
-    }
-  </script>
+      <div class="install-banner">
+        <div class="install-banner-bg" aria-hidden="true"></div>
+        <div class="install-inner">
+          <div class="code">
+            <div class="code-head">
+              <span>1. Install dependencies &amp; Quickshell (Fedora)</span>
+              <button class="copy" type="button" data-copy-target="#dnf-cmd">Copy</button>
+            </div>
+            <pre><code id="dnf-cmd">sudo dnf install -y wl-clipboard wtype jq tesseract tesseract-langpack-eng grim slurp
+sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell</code></pre>
+          </div>
+
+          <div class="code">
+            <div class="code-head">
+              <span>2. Clone &amp; run installer (with Super+V shortcut)</span>
+              <button class="copy" type="button" data-copy-target="#git-install-cmd">Copy</button>
+            </div>
+            <pre><code id="git-install-cmd">git clone https://github.com/amirlogs/clipora.git
+cd clipora
+./scripts/install.sh --with-shortcut</code></pre>
+          </div>
+
+          <p class="note">
+            Test opening the overlay with <code>clipora toggle</code> or open visual preferences with <code>clipora settings</code>.
+            See the full <a href="https://github.com/amirlogs/clipora/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a> for CLI flags and troubleshooting.
+          </p>
+        </div>
+      </div>
+
+      <div class="faq">
+        <details>
+          <summary>Where is my clipboard history stored?</summary>
+          <p>All history is saved locally at <code>~/.local/state/clipora/clipboard-history.json</code>, with cached images under <code>~/.local/state/clipora/images/</code>.</p>
+        </details>
+        <details>
+          <summary>Are passwords from Bitwarden, 1Password, or KeePassXC saved?</summary>
+          <p>No. Entries flagged with <code>x-kde-passwordManagerHint</code> are ignored and never written to disk.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall Clipora?</summary>
+          <p>Run <code>./scripts/uninstall.sh</code> from the cloned repository, or run <code>clipora kill</code> and remove <code>~/.local/bin/clipora</code> and <code>~/.config/autostart/clipora.desktop</code>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap foot-in">
+      <span>Clipora · MIT License · © 2026 Amir Ali &amp; contributors</span>
+      <nav aria-label="Footer">
+        <a href="https://github.com/amirlogs/clipora" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/amirlogs/clipora/blob/main/docs/keyboard-shortcuts.md" target="_blank" rel="noopener noreferrer">Shortcuts</a>
+        <a href="https://github.com/amirlogs/clipora/blob/main/docs/vim-mode.md" target="_blank" rel="noopener noreferrer">Vim Mode</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- Screenshot Lightbox -->
+  <dialog id="lightbox" aria-label="Screenshot preview">
+    <img src="" alt="" />
+    <button class="btn btn-ghost" type="button" data-close>Close</button>
+  </dialog>
+
+  <script src="app.js"></script>
 </body>
 </html>
