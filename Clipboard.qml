@@ -143,14 +143,21 @@ Item {
   property int contentMargin: Style.spacing.panelPadding
   property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
   property int contentSpacing: Style.spacing.md
-  property int cardWidth: Math.min(Style.space(875), panel.width - Style.gapsOut * 2)
-  property int cardHeight: Math.min(Style.space(600), panel.height - Style.gapsOut * 2)
+  readonly property bool showEditorPane: !root.settings.appearance || root.settings.appearance.showEditorPane !== false
+  readonly property int configuredWidth: (root.settings.appearance && root.settings.appearance.windowWidth) ? root.settings.appearance.windowWidth : 875
+  readonly property int configuredHeight: (root.settings.appearance && root.settings.appearance.windowHeight) ? root.settings.appearance.windowHeight : 600
+  property int cardWidth: Math.min(Style.space(root.configuredWidth), panel.width - Style.gapsOut * 2)
+  property int cardHeight: Math.min(Style.space(root.configuredHeight), panel.height - Style.gapsOut * 2)
   property int rowHeight: Math.max(Style.space(50), Style.font.body + Style.font.caption + Style.spacing.rowPaddingX * 2)
   property int historyLimit: root.settings.clipboard.historyLimit
 
   function applySettings(nextSettings) {
     root.settings = SettingsStore.parseSettings(nextSettings)
     root.vimState.jkExit = root.settings.editor.jkExit
+    if (!root.showEditorPane && root.activePanel === "preview") {
+      root.activePanel = "list"
+      root.editorSearchOpen = false
+    }
     settingsFile.setText(SettingsStore.serializeSettings(root.settings))
     root.history = ClipboardHistory.applyLimit(root.history, root.settings.clipboard.historyLimit)
     root.saveHistory()
@@ -635,7 +642,7 @@ Item {
 
   function focusPanel(panelName) {
     if (panelName !== "list" && panelName !== "preview") return
-    if (panelName === "preview" && displayModel.count === 0) return
+    if (panelName === "preview" && (!root.showEditorPane || displayModel.count === 0)) return
     root.activePanel = panelName
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
@@ -1883,14 +1890,14 @@ Item {
             spacing: 0
 
             Item {
-              width: parent.width / 2
+              width: root.showEditorPane ? parent.width / 2 : parent.width
               height: parent.height
               clip: true
 
               ListView {
                 id: resultList
                 anchors.fill: parent
-                anchors.rightMargin: root.contentMargin
+                anchors.rightMargin: root.showEditorPane ? root.contentMargin : 0
                 model: displayModel
                 clip: true
                 spacing: Style.space(4)
@@ -2110,7 +2117,8 @@ Item {
 
             Item {
               id: previewPanel
-              width: parent.width / 2
+              visible: root.showEditorPane
+              width: root.showEditorPane ? parent.width / 2 : 0
               height: parent.height
               clip: true
 
@@ -2784,7 +2792,7 @@ Item {
         anchors.topMargin: root.contentMargin + root.headerHeight + Style.space(6)
         anchors.rightMargin: root.contentMargin
         z: 18
-        width: Style.space(320)
+        width: Math.min(Style.space(320), parent.width - root.contentMargin * 2)
         height: qsCol.implicitHeight + Style.space(28)
         radius: root.cornerRadius
         color: root.background

@@ -1286,7 +1286,7 @@ FloatingWindow {
           // ── APPEARANCE ──────────────────────────────────────────────────
           Column {
             visible: win.searchQuery
-              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius Theme Accent Color Scrim Preset", "Appearance Theme", win.searchQuery)
+              ? SettingsStore.matchesSettingSearch("Appearance Opacity Transparency Corner Radius Theme Accent Color Scrim Preset Window Size Width Height Editor Preview Pane Layout", "Appearance Theme Layout", win.searchQuery)
               : win.activeCategory === "appearance"
             width: parent.width
             spacing: 0
@@ -1702,6 +1702,79 @@ FloatingWindow {
                 ]
                 currentValue: win.settings.appearance.cornerRadius
                 onSelected: function(v) { win.mutateSetting(function(s) { s.appearance.cornerRadius = v }) }
+              }
+            }
+
+            SettingsSection { title: "Window & Layout"; width: parent.width }
+
+            SettingsRow {
+              width: parent.width
+              label: "Size preset"
+              description: "Quickly switch clipboard overlay dimensions."
+              SSegment {
+                model: [
+                  { val: "compact", label: "Compact" },
+                  { val: "default", label: "Default" },
+                  { val: "large",   label: "Large" },
+                  { val: "custom",  label: "Custom" }
+                ]
+                currentValue: {
+                  var w = win.settings.appearance.windowWidth
+                  var h = win.settings.appearance.windowHeight
+                  if (w === 640 && h === 460) return "compact"
+                  if (w === 875 && h === 600) return "default"
+                  if (w === 1100 && h === 720) return "large"
+                  return "custom"
+                }
+                onSelected: function(v) {
+                  if (v === "compact") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 640; s.appearance.windowHeight = 460 })
+                  } else if (v === "default") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 875; s.appearance.windowHeight = 600 })
+                  } else if (v === "large") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 1100; s.appearance.windowHeight = 720 })
+                  }
+                }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Window width"
+              description: "Controls the horizontal width of the clipboard overlay."
+              SSlider {
+                width: Style.space(180)
+                min: 440
+                max: 1400
+                step: 20
+                value: win.settings.appearance.windowWidth
+                formatValue: function(v) { return Math.round(v) + " px" }
+                onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowWidth = Math.round(v) }) }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Window height"
+              description: "Controls the vertical height of the clipboard overlay."
+              SSlider {
+                width: Style.space(180)
+                min: 340
+                max: 1000
+                step: 20
+                value: win.settings.appearance.windowHeight
+                formatValue: function(v) { return Math.round(v) + " px" }
+                onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowHeight = Math.round(v) }) }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Show preview & editor pane"
+              description: "Display the right-side preview and text editor pane. Turn off for a compact single-column list."
+              SSwitch {
+                checked: win.settings.appearance.showEditorPane !== false
+                onToggled: win.mutateSetting(function(s) { s.appearance.showEditorPane = !s.appearance.showEditorPane })
               }
             }
           }

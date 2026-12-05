@@ -32,7 +32,10 @@ function defaultSettings() {
       accentColor: "default",      // "default" | "purple" | "blue" | "teal" | "green" | "amber" | "coral"
       backgroundOpacity: 0.94,     // 0.50 .. 1.0
       scrimOpacity: 0.45,          // 0.0 .. 0.85
-      cornerRadius: 12             // 0 | 6 | 12 | 18 | 24
+      cornerRadius: 12,            // 0 | 6 | 12 | 18 | 24
+      windowWidth: 875,            // 440 .. 1400
+      windowHeight: 600,           // 340 .. 1000
+      showEditorPane: true         // show/hide right-side preview & editor pane
     }
   }
 }
@@ -122,6 +125,17 @@ function parseSettings(raw) {
       if (obj.appearance.cornerRadius !== undefined) {
         var cr = Number(obj.appearance.cornerRadius)
         if (isFinite(cr)) d.appearance.cornerRadius = Math.max(0, Math.min(24, Math.floor(cr)))
+      }
+      if (obj.appearance.windowWidth !== undefined) {
+        var ww = Number(obj.appearance.windowWidth)
+        if (isFinite(ww)) d.appearance.windowWidth = Math.max(440, Math.min(1400, Math.floor(ww)))
+      }
+      if (obj.appearance.windowHeight !== undefined) {
+        var wh = Number(obj.appearance.windowHeight)
+        if (isFinite(wh)) d.appearance.windowHeight = Math.max(340, Math.min(1000, Math.floor(wh)))
+      }
+      if (typeof obj.appearance.showEditorPane === "boolean") {
+        d.appearance.showEditorPane = obj.appearance.showEditorPane
       }
     }
     return d

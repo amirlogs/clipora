@@ -94,3 +94,35 @@ test("appearance theme, accent, and scrimOpacity validate and clamp properly", (
   assert.equal(cat.accent, "#cba6f7")
 })
 
+test("windowWidth, windowHeight, and showEditorPane validate, clamp, and round-trip safely", () => {
+  const def = S.defaultSettings()
+  assert.equal(def.appearance.windowWidth, 875)
+  assert.equal(def.appearance.windowHeight, 600)
+  assert.equal(def.appearance.showEditorPane, true)
+
+  const lowClamped = S.parseSettings({
+    appearance: {
+      windowWidth: 100,
+      windowHeight: 50,
+      showEditorPane: "not-a-bool"
+    }
+  })
+  assert.equal(lowClamped.appearance.windowWidth, 440)
+  assert.equal(lowClamped.appearance.windowHeight, 340)
+  assert.equal(lowClamped.appearance.showEditorPane, true)
+
+  const highClamped = S.parseSettings({
+    appearance: {
+      windowWidth: 5000,
+      windowHeight: 3000,
+      showEditorPane: false
+    }
+  })
+  assert.equal(highClamped.appearance.windowWidth, 1400)
+  assert.equal(highClamped.appearance.windowHeight, 1000)
+  assert.equal(highClamped.appearance.showEditorPane, false)
+
+  const roundTrip = S.parseSettings(S.serializeSettings(highClamped))
+  assert.deepEqual(roundTrip, highClamped)
+})
+
