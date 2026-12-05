@@ -53,7 +53,6 @@
       </a>
 
       <nav class="links" aria-label="Primary">
-        <a href="#demo">Demo</a>
         <a href="#features">Features</a>
         <a href="#shortcuts">Shortcuts</a>
         <a href="#themes">Themes</a>
@@ -68,53 +67,42 @@
   </header>
 
   <main id="main">
-    <!-- Hero (single-column, left-aligned) -->
+    <!-- Hero (side-by-side: text left, real screenshot right) -->
     <section class="hero wrap">
-      <div class="hero-inner">
-        <p class="eyebrow">Wayland · COSMIC Desktop · Quickshell</p>
-        <h1>Your clipboard, at the <span class="accent">speed of thought.</span></h1>
-        <p class="lead">
-          A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your overlay, and capture screen text with local OCR.
-        </p>
+      <div class="hero-grid">
+        <div class="hero-inner">
+          <p class="eyebrow">Wayland · COSMIC Desktop · Quickshell</p>
+          <h1>Your clipboard, at the <span class="accent">speed of thought.</span></h1>
+          <p class="lead">
+            A fast, keyboard-driven clipboard manager for Wayland. Fuzzy-search your history, edit entries in a toggleable two-pane Vim editor, resize your overlay, and capture screen text with local OCR.
+          </p>
 
-        <div class="cta">
-          <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
-          <div class="cmd">
-            <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
-            <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
+          <div class="cta">
+            <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
+            <div class="cmd">
+              <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
+              <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
+            </div>
           </div>
+
+          <ul class="keys">
+            <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
+            <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
+            <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
+            <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
+          </ul>
         </div>
 
-        <ul class="keys">
-          <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
-          <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
-          <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
-          <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
-        </ul>
-      </div>
-
-      <!-- Real Clipora Screenshot -->
-      <figure class="shot reveal">
-        <div class="shot-bar">
-          <i></i><i></i><i></i>
-          <span>clipora — live COSMIC Desktop overlay (click to zoom)</span>
-        </div>
-        <button class="zoom" type="button" data-zoom="assets/clipboard-main.jpg" aria-label="Zoom Clipora main overlay screenshot">
-          <img class="hero-shot-img" src="assets/clipboard-main.jpg" width="1283" height="883" alt="Clipora two-pane clipboard manager running on COSMIC Desktop" />
-        </button>
-      </figure>
-    </section>
-
-    <!-- Demo: See it in motion -->
-    <section id="demo" class="section wrap reveal">
-      <p class="eyebrow">See it in motion</p>
-      <h2>From shortcut to pasted snippet in seconds.</h2>
-      <p class="section-sub">Press <kbd>Super + V</kbd>, type to filter or create a snippet, and press <kbd>Enter</kbd> to paste.</p>
-      <!-- TODO(owner): Record a 10-second demo clip (Super+V, type, Enter) and save it as docs/assets/demo.mp4 -->
-      <div class="video-frame">
-        <video muted loop playsinline controls preload="none" poster="assets/clipboard-main.jpg" width="1283" height="883" aria-label="Clipora workflow demonstration">
-          <source src="assets/demo.mp4" type="video/mp4" />
-        </video>
+        <!-- Real Clipora Screenshot -->
+        <figure class="shot">
+          <div class="shot-bar">
+            <i></i><i></i><i></i>
+            <span>clipora — live COSMIC Desktop overlay (click to zoom)</span>
+          </div>
+          <button class="zoom" type="button" data-zoom="assets/clipboard-main.jpg" aria-label="Zoom Clipora main overlay screenshot">
+            <img class="hero-shot-img" src="assets/clipboard-main.jpg" width="1283" height="883" alt="Clipora two-pane clipboard manager running on COSMIC Desktop" />
+          </button>
+        </figure>
       </div>
     </section>
 
