@@ -1502,34 +1502,9 @@ Item {
           } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_K) {
             root.select(-1)
             event.accepted = true
-          } else {
-            var handledVimList = false
-            if (root.vimMode && !root.listSearchActive && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
-              if (event.text === "j") {
-                root.select(1)
-                handledVimList = true
-              } else if (event.text === "k") {
-                root.select(-1)
-                handledVimList = true
-              } else if (event.text === "g") {
-                root.selectAbsolute(0)
-                handledVimList = true
-              } else if (event.text === "G") {
-                root.selectAbsolute(displayModel.count - 1)
-                handledVimList = true
-              } else if (event.text === "l" && displayModel.count > 0) {
-                root.focusPanel("preview")
-                handledVimList = true
-              } else if (event.text === "/" || event.text === "i") {
-                root.listSearchActive = true
-                handledVimList = true
-              }
-            }
-            if (handledVimList) {
-              event.accepted = true
-            } else if ((!root.vimMode || root.listSearchActive) && Util.editsFilter(event, root.filterText)) {
-              root.setFilter(Util.editedFilter(event, root.filterText))
-              event.accepted = true
+          } else if (Util.editsFilter(event, root.filterText)) {
+            root.setFilter(Util.editedFilter(event, root.filterText))
+            event.accepted = true
             } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && !root.filterText && displayModel.count > 0) {
               root.focusPanel("preview")
               event.accepted = true
@@ -2351,8 +2326,13 @@ Item {
                 color: "transparent"
 
                 Row {
-                  anchors.fill: parent
-                  spacing: Style.space(8)
+                  anchors.left: parent.left
+                  anchors.right: textActionsRow.left
+                  anchors.rightMargin: Style.space(6)
+                  anchors.top: parent.top
+                  anchors.bottom: parent.bottom
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(5) : Style.space(8)
+                  clip: true
 
                   // Mode chip — colored badge
                   Rectangle {
@@ -2467,9 +2447,10 @@ Item {
                 }
 
                 Row {
+                  id: textActionsRow
                   anchors.right: parent.right
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(4)
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(3) : Style.space(4)
 
                   readonly property var smartActions: {
                     var _rev = root.editorRevision
@@ -2495,7 +2476,7 @@ Item {
 
                     Rectangle {
                       required property var modelData
-                      width: txtBtnRow.implicitWidth + Style.space(12)
+                      width: txtBtnRow.implicitWidth + (previewPanel.width < Style.space(340) ? Style.space(8) : Style.space(12))
                       height: Style.space(22)
                       radius: Style.space(4)
                       color: txtBtnMouse.containsMouse ? root.selectedBackground : Util.alpha(root.foreground, 0.08)
@@ -2554,37 +2535,36 @@ Item {
                 height: visible ? Style.space(28) : 0
                 color: "transparent"
 
-                Row {
+                Text {
                   anchors.left: parent.left
+                  anchors.right: imgActionsRow.left
+                  anchors.rightMargin: Style.space(6)
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(8)
-
-                  Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    textFormat: Text.PlainText
-                    text: {
-                      var _rev = root.imageMetaRevision
-                      var r = previewPanel.activeRow
-                      if (!r || !r.previewImage) return ""
-                      var parts = []
-                      var dims = r.path ? root.imageDimensionsMap[r.path] : ""
-                      if (dims) parts.push(dims)
-                      var sz = ClipboardHistory.formatBytes(r.bytes)
-                      if (sz) parts.push(sz)
-                      if (r.mime) parts.push(r.mime)
-                      return parts.join(" · ")
-                    }
-                    color: root.foreground
-                    opacity: 0.68
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                  textFormat: Text.PlainText
+                  elide: Text.ElideRight
+                  text: {
+                    var _rev = root.imageMetaRevision
+                    var r = previewPanel.activeRow
+                    if (!r || !r.previewImage) return ""
+                    var parts = []
+                    var dims = r.path ? root.imageDimensionsMap[r.path] : ""
+                    if (dims) parts.push(dims)
+                    var sz = ClipboardHistory.formatBytes(r.bytes)
+                    if (sz) parts.push(sz)
+                    if (r.mime) parts.push(r.mime)
+                    return parts.join(" · ")
                   }
+                  color: root.foreground
+                  opacity: 0.68
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
                 }
 
                 Row {
+                  id: imgActionsRow
                   anchors.right: parent.right
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(4)
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(3) : Style.space(4)
 
                   Repeater {
                     model: [
@@ -2596,7 +2576,7 @@ Item {
 
                     Rectangle {
                       required property var modelData
-                      width: imgBtnText.implicitWidth + Style.space(12)
+                      width: imgBtnText.implicitWidth + (previewPanel.width < Style.space(340) ? Style.space(8) : Style.space(12))
                       height: Style.space(22)
                       radius: Style.space(4)
                       color: imgBtnMouse.containsMouse ? root.selectedBackground : Util.alpha(root.foreground, 0.08)

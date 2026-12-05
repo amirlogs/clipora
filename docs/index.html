@@ -20,8 +20,8 @@
   <meta name="twitter:description" content="Search your clipboard history, edit entries in a toggleable Vim-capable editor, and capture screen text with local OCR." />
   <meta name="twitter:image" content="https://amirlogs.github.io/clipora/assets/clipboard-main.jpg" />
 
-  <!-- SVG Favicon: coral rounded square with >_ -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a59'/%3E%3Cpath d='M18 22l12 10-12 10' fill='none' stroke='%230b0d10' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cline x1='34' y1='42' x2='46' y2='42' stroke='%230b0d10' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <!-- SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="assets/clipora.svg" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -81,16 +81,16 @@
           <div class="cta">
             <a class="btn btn-primary" href="#install">Install on Fedora + COSMIC</a>
             <div class="cmd">
-              <code id="hero-clone-cmd">git clone https://github.com/amirlogs/clipora.git</code>
+              <code id="hero-clone-cmd">curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash</code>
               <button class="copy" type="button" data-copy-target="#hero-clone-cmd">Copy</button>
             </div>
           </div>
 
-          <ul class="keys">
-            <li><kbd>Super + V</kbd> <span>Summon overlay</span></li>
-            <li><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
-            <li><kbd>Tab</kbd> <span>Vim editor pane</span></li>
-            <li><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
+          <ul class="keys" aria-label="Key shortcuts">
+            <li class="key-chip is-active" style="--i:0"><kbd>Super + V</kbd> <span>Summon overlay</span></li>
+            <li class="key-chip" style="--i:1"><kbd>Enter</kbd> <span>Paste or quick-copy</span></li>
+            <li class="key-chip" style="--i:2"><kbd>Tab</kbd> <span>Vim editor pane</span></li>
+            <li class="key-chip" style="--i:3"><kbd>Super + Shift + S</kbd> <span>Screen OCR</span></li>
           </ul>
         </div>
 
@@ -290,12 +290,10 @@ sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell</code
 
           <div class="code">
             <div class="code-head">
-              <span>2. Clone and run installer (with Super+V shortcut)</span>
+              <span>2. Install Clipora (release one-liner or Git source)</span>
               <button class="copy" type="button" data-copy-target="#git-install-cmd">Copy</button>
             </div>
-            <pre><code id="git-install-cmd">git clone https://github.com/amirlogs/clipora.git
-cd clipora
-./scripts/install.sh --with-shortcut</code></pre>
+            <pre><code id="git-install-cmd">curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash</code></pre>
           </div>
 
           <p class="note">

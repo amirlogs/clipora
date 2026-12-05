@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161a22" />
+      <stop offset="100%" stop-color="#0b0d10" />
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#ff7a59" stop-opacity="0.28" />
+    </linearGradient>
+  </defs>
+  <!-- Squircle container for crisp tray & launcher visibility on any panel -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)" stroke="url(#rim)" stroke-width="8" />
+  <!-- Interlocking Clipora geometric mark -->
+  <g transform="translate(256 256) rotate(-45) translate(-256 -256)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Upper-left interlocking loop -->
+    <path d="M 184 216 L 184 156 A 48 48 0 0 1 232 108 L 288 108 A 48 48 0 0 1 336 156 L 336 228 A 48 48 0 0 1 288 276 L 244 276"
+          stroke="#e8eaed" stroke-width="38" />
+    <!-- Lower-right interlocking loop with coral accent -->
+    <path d="M 328 296 L 328 356 A 48 48 0 0 1 280 404 L 224 404 A 48 48 0 0 1 176 356 L 176 284 A 48 48 0 0 1 224 236 L 268 236"
+          stroke="#ff7a59" stroke-width="38" />
+  </g>
+</svg>

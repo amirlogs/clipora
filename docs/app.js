@@ -188,4 +188,23 @@
     );
     sections.forEach((sec) => spy.observe(sec));
   }
+
+  /* ---------- Hero shortcut chips subtle cycle ---------- */
+  const chips = [...document.querySelectorAll('.keys .key-chip')];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (chips.length > 1 && !reduceMotion) {
+    let chipIdx = 0;
+    let paused = false;
+    const keysList = document.querySelector('.keys');
+    if (keysList) {
+      keysList.addEventListener('mouseenter', () => { paused = true; });
+      keysList.addEventListener('mouseleave', () => { paused = false; });
+    }
+    setInterval(() => {
+      if (paused) return;
+      chips[chipIdx].classList.remove('is-active');
+      chipIdx = (chipIdx + 1) % chips.length;
+      chips[chipIdx].classList.add('is-active');
+    }, 2400);
+  }
 })();

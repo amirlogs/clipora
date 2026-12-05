@@ -5,6 +5,8 @@ REPO_SLUG="amirlogs/clipora"
 RELEASE_INSTALL_DIR="$HOME/.local/share/clipora"
 FROM_RELEASE=false
 WITH_SHORTCUT=false
+WITH_OCR=false
+SKIP_OCR=false
 NO_START=false
 VERSION="latest"
 
@@ -12,6 +14,8 @@ while (( $# > 0 )); do
   case "$1" in
     --from-release) FROM_RELEASE=true; shift ;;
     --with-shortcut) WITH_SHORTCUT=true; shift ;;
+    --with-ocr) WITH_OCR=true; shift ;;
+    --skip-ocr) SKIP_OCR=true; shift ;;
     --no-start) NO_START=true; shift ;;
     --version) VERSION="${2:-latest}"; shift 2 ;;
     -h|--help)
@@ -22,6 +26,8 @@ Options:
   --from-release    Download and install the latest GitHub release archive
   --version <tag>   Install a specific release tag (default: latest)
   --with-shortcut   Optionally configure Super + V in COSMIC custom shortcuts
+  --with-ocr        Install optional Screen OCR tools (tesseract, grim, slurp)
+  --skip-ocr        Skip installing optional Screen OCR tools without prompting
   --no-start        Do not start/restart the background daemon after install
   -h, --help        Show this help message
 EOF
@@ -75,8 +81,37 @@ fi
 if ! command -v wtype >/dev/null 2>&1; then
   echo "Notice: 'wtype' is not installed. Direct auto-pasting on Enter will be disabled (copying to clipboard works; paste with Ctrl+V)." >&2
 fi
+
+install_optional_ocr() {
+  if command -v dnf >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via dnf..."
+    sudo dnf install -y tesseract tesseract-langpack-eng grim slurp || return 1
+  elif command -v pacman >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via pacman..."
+    sudo pacman -S --needed --noconfirm tesseract tesseract-data-eng grim slurp || return 1
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via apt-get..."
+    sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng grim slurp || return 1
+  else
+    return 1
+  fi
+}
+
 if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
-  echo "Notice: 'tesseract', 'grim', or 'slurp' not installed. Screen-region OCR will be unavailable until installed." >&2
+  if [[ "$SKIP_OCR" == "true" ]]; then
+    echo "Notice: Skipping optional Screen OCR tools (tesseract, grim, slurp)." >&2
+  elif [[ "$WITH_OCR" == "true" ]]; then
+    install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
+  elif [[ -t 0 ]]; then
+    read -r -p "==> Install optional Screen OCR tools (tesseract, grim, slurp)? [y/N] " ocr_reply || true
+    if [[ "$ocr_reply" =~ ^[Yy]$ ]]; then
+      install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
+    else
+      echo "Notice: Skipping optional Screen OCR tools. Screen-region OCR will be unavailable until installed." >&2
+    fi
+  else
+    echo "Notice: 'tesseract', 'grim', or 'slurp' not installed (pass --with-ocr to install). Screen-region OCR will be unavailable until installed." >&2
+  fi
 fi
 
 # Detect whether we are running from an existing local checkout

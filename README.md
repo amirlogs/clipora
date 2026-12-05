@@ -77,17 +77,25 @@ sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell
 
 ---
 
-### 2. Install Clipora from Git Source
+### 2. Install Clipora
+
+#### Release Installer (Recommended)
+
+```bash
+curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash
+```
+
+Pass `--with-shortcut` to automatically bind `Super+V` on COSMIC, and `--with-ocr` (or `--skip-ocr`) to control optional Tesseract OCR installation:
+```bash
+curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash -s -- --with-shortcut
+```
+
+#### From Git Source
 
 ```bash
 git clone https://github.com/amirlogs/clipora.git
 cd clipora
 ./scripts/install.sh
-```
-
-To automatically bind `Super+V` on COSMIC Desktop:
-```bash
-./scripts/install.sh --with-shortcut
 ```
 
 This links `clipora` to `~/.local/bin/clipora`, installs the desktop & autostart entries, and starts the background daemon. Make sure `~/.local/bin` is in your `PATH`.

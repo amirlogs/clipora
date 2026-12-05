@@ -32,7 +32,7 @@ code, kbd, pre { font-family: var(--mono); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 8px; z-index: 100; }
 .skip:focus { left: 8px; }
-.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+.wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
 .accent { color: var(--accent); }
 
 h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
@@ -100,10 +100,10 @@ kbd {
   background: radial-gradient(55% 55% at 30% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 72%);
 }
 .hero-grid {
-  width: 100%; display: grid; grid-template-columns: 1fr 1.15fr; gap: 48px; align-items: center;
+  width: 100%; display: grid; grid-template-columns: 1.05fr 1.25fr; gap: 44px; align-items: center;
 }
 .hero-inner { min-width: 0; }
-.hero-inner h1 { font-size: clamp(2.15rem, 4.2vw, 3.4rem); }
+.hero-inner h1 { font-size: clamp(2.3rem, 4.5vw, 3.65rem); }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; align-items: stretch; }
 .cmd {
   display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 100%; min-height: 44px;
@@ -116,8 +116,23 @@ kbd {
 }
 .copy:hover { border-color: var(--accent); }
 .copy.done { color: var(--accent); border-color: var(--accent); }
-.keys { list-style: none; display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 0; margin: 24px 0 0; }
-.keys li { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
+.keys { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 12px; padding: 0; margin: 24px 0 0; }
+.keys li {
+  display: inline-flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted);
+  padding: 6px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface);
+  transition: border-color .25s ease, background-color .25s ease, color .25s ease, transform .25s ease;
+}
+.keys li.is-active {
+  border-color: var(--accent); background: var(--surface-2); color: var(--text); transform: translateY(-2px);
+}
+.js .keys li {
+  animation: chipIn .45s ease both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+@keyframes chipIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
 
 .shot {
   margin: 0; width: 100%; min-width: 0;
@@ -280,7 +295,8 @@ dialog .btn { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
-  .btn, .theme-grid button, .faq summary::after { transition: none; }
+  .js .keys li { animation: none; }
+  .btn, .theme-grid button, .faq summary::after, .keys li { transition: none; }
 }
 
 /* ---------- Responsive (1024px / 768px / 375px) ---------- */
