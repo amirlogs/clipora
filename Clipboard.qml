@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import Qt.labs.platform as Platform
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -143,7 +144,14 @@ Item {
   property int contentMargin: Style.spacing.panelPadding
   property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
   property int contentSpacing: Style.spacing.md
-  readonly property bool showEditorPane: !root.settings.appearance || root.settings.appearance.showEditorPane !== false
+  readonly property string paneMode: (root.settings.appearance && root.settings.appearance.paneMode)
+    ? root.settings.appearance.paneMode
+    : ((root.settings.appearance && root.settings.appearance.showEditorPane === false) ? "list" : "split")
+  readonly property bool showEditorPane: root.paneMode !== "list"
+  readonly property bool isSwitchMode: root.paneMode === "switch"
+  readonly property bool showLeftPane: !root.isSwitchMode || root.activePanel === "list"
+  readonly property bool showRightPane: root.paneMode === "split" || (root.isSwitchMode && root.activePanel === "preview")
+  readonly property string windowPosition: (root.settings.appearance && root.settings.appearance.windowPosition) ? root.settings.appearance.windowPosition : "center"
   readonly property int configuredWidth: (root.settings.appearance && root.settings.appearance.windowWidth) ? root.settings.appearance.windowWidth : 875
   readonly property int configuredHeight: (root.settings.appearance && root.settings.appearance.windowHeight) ? root.settings.appearance.windowHeight : 600
   property int cardWidth: Math.min(Style.space(root.configuredWidth), panel.width - Style.gapsOut * 2)
@@ -1398,9 +1406,42 @@ Item {
     onExited: root.scanOrphanImages()
   }
 
+  Platform.SystemTrayIcon {
+    id: trayIcon
+    visible: true
+    icon.source: Qt.resolvedUrl("assets/icons/hicolor/64x64/apps/clipora.png")
+    tooltip: "Clipora Clipboard"
+    onActivated: function(reason) {
+      if (reason === Platform.SystemTrayIcon.Trigger || reason === Platform.SystemTrayIcon.DoubleClick) {
+        root.toggle()
+      }
+    }
+    menu: Platform.Menu {
+      Platform.MenuItem {
+        text: root.opened ? "Close Clipora" : "Open Clipora"
+        onTriggered: root.toggle()
+      }
+      Platform.MenuItem {
+        text: "Screen OCR"
+        onTriggered: root.startOcr(false)
+      }
+      Platform.MenuItem {
+        text: "Settings"
+        onTriggered: root.openAdvancedSettings()
+      }
+      Platform.MenuSeparator {}
+      Platform.MenuItem {
+        text: "Quit"
+        onTriggered: Qt.quit()
+      }
+    }
+  }
+
   OverlayWindow {
     id: panel
     shown: root.opened
+    shownLayer: WlrLayer.Overlay
+    shownKeyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "clipora"
 
     Rectangle {
@@ -1418,7 +1459,18 @@ Item {
       width: root.cardWidth
       height: root.cardHeight
       radius: root.cornerRadius
-      anchors.centerIn: parent
+      readonly property string effectivePos: root.windowPosition
+      readonly property int edgeGap: Style.gapsOut
+      x: {
+        if (effectivePos === "top-left" || effectivePos === "bottom-left") return edgeGap
+        if (effectivePos === "top-right" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.width - width - edgeGap)
+        return Math.round((panel.width - width) / 2)
+      }
+      y: {
+        if (effectivePos === "top-left" || effectivePos === "top-right") return edgeGap
+        if (effectivePos === "bottom-left" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.height - height - edgeGap)
+        return Math.round((panel.height - height) / 2)
+      }
       color: Util.alpha(root.background, root.settings.appearance.backgroundOpacity)
       borderSpec: root.borderSpec
       padding: root.contentMargin
@@ -1885,14 +1937,15 @@ Item {
             spacing: 0
 
             Item {
-              width: root.showEditorPane ? parent.width / 2 : parent.width
+              visible: root.showLeftPane
+              width: root.showLeftPane ? (root.showRightPane ? parent.width / 2 : parent.width) : 0
               height: parent.height
               clip: true
 
               ListView {
                 id: resultList
                 anchors.fill: parent
-                anchors.rightMargin: root.showEditorPane ? root.contentMargin : 0
+                anchors.rightMargin: (root.showLeftPane && root.showRightPane) ? root.contentMargin : 0
                 model: displayModel
                 clip: true
                 spacing: Style.space(4)
@@ -2112,8 +2165,8 @@ Item {
 
             Item {
               id: previewPanel
-              visible: root.showEditorPane
-              width: root.showEditorPane ? parent.width / 2 : 0
+              visible: root.showRightPane
+              width: root.showRightPane ? (root.showLeftPane ? parent.width / 2 : parent.width) : 0
               height: parent.height
               clip: true
 
@@ -2127,7 +2180,7 @@ Item {
               readonly property bool isTextEditable: !!activeRow && !activeRow.previewImage && activeRow.entryType === "text"
 
               Rectangle {
-                visible: displayModel.count > 0
+                visible: displayModel.count > 0 && root.showLeftPane
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom

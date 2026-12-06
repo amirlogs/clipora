@@ -28,14 +28,16 @@ function defaultSettings() {
       languages: "eng"
     },
     appearance: {
-      theme: "dark",               // "system" | "dark" | "oled" | "light" | "catppuccin" | "nord" | "dracula"
+      theme: "oled",               // "system" | "dark" | "oled" | "light" | "catppuccin" | "nord" | "dracula"
       accentColor: "default",      // "default" | "purple" | "blue" | "teal" | "green" | "amber" | "coral"
       backgroundOpacity: 0.94,     // 0.50 .. 1.0
       scrimOpacity: 0.45,          // 0.0 .. 0.85
       cornerRadius: 12,            // 0 | 6 | 12 | 18 | 24
       windowWidth: 875,            // 440 .. 1400
       windowHeight: 600,           // 340 .. 1000
-      showEditorPane: true         // show/hide right-side preview & editor pane
+      windowPosition: "center",    // "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right"
+      showEditorPane: true,        // show/hide right-side preview & editor pane
+      paneMode: "split"            // "split" | "switch" | "list"
     }
   }
 }
@@ -134,8 +136,16 @@ function parseSettings(raw) {
         var wh = Number(obj.appearance.windowHeight)
         if (isFinite(wh)) d.appearance.windowHeight = Math.max(340, Math.min(1000, Math.floor(wh)))
       }
-      if (typeof obj.appearance.showEditorPane === "boolean") {
+      var validPositions = ["center", "top-left", "top-right", "bottom-left", "bottom-right"]
+      if (typeof obj.appearance.windowPosition === "string" && validPositions.indexOf(obj.appearance.windowPosition) >= 0) {
+        d.appearance.windowPosition = obj.appearance.windowPosition
+      }
+      if (obj.appearance.paneMode === "split" || obj.appearance.paneMode === "switch" || obj.appearance.paneMode === "list") {
+        d.appearance.paneMode = obj.appearance.paneMode
+        d.appearance.showEditorPane = (obj.appearance.paneMode !== "list")
+      } else if (typeof obj.appearance.showEditorPane === "boolean") {
         d.appearance.showEditorPane = obj.appearance.showEditorPane
+        d.appearance.paneMode = obj.appearance.showEditorPane ? "split" : "list"
       }
     }
     return d
@@ -170,7 +180,9 @@ function resetCategory(settings, category) {
   } else if (category === "layout") {
     next.appearance.windowWidth = def.appearance.windowWidth
     next.appearance.windowHeight = def.appearance.windowHeight
+    next.appearance.windowPosition = def.appearance.windowPosition
     next.appearance.showEditorPane = def.appearance.showEditorPane
+    next.appearance.paneMode = def.appearance.paneMode
   }
   return next
 }
