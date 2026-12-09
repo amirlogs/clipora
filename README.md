@@ -28,12 +28,12 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 ## Features
 
 - **Instant search & quick-copy**: fuzzy search across text, URLs, code, and images, with All / Pinned tabs, type filters, and instant **Enter-to-copy** when typing a new snippet with no matches.
-- **Two-pane editor (toggleable)**: edit any entry in place with undo/redo and in-entry search (`Ctrl+F`), or hide the right-side pane in **Window & Layout** for a compact single-column list.
-- **Customizable window size**: choose **Compact**, **Default**, or **Large** presets or dial in exact width (`440–1400 px`) and height (`340–1000 px`).
+- **Two-pane or Tab-switch editor**: edit any entry in place with undo/redo and in-entry search (`Ctrl+F`), switch between full-width list and editor with `Tab`, or hide the editor pane in **Window & Layout**.
+- **Customizable window size & live preview**: choose **Compact**, **Default**, or **Large** presets or dial in exact width (`440–1400 px`) and height (`340–1000 px`) while previewing the real Clipora window live.
 - **Optional Vim mode**: motions, operators (`ciw`, `di(`, `dd`), visual modes, and `/` search.
-- **Screen OCR**: select a screen region and the text goes straight to your clipboard (local `tesseract` + `grim`).
+- **Universal Screen OCR**: select a screen region and extract text offline across 100+ languages via `tesseract` + `grim` (supports `--langs auto` for all installed language packs).
 - **Privacy-aware**: ignores password-manager clipboard flags. Retention limits and automatic pruning.
-- **7 themes**: Dark Slate, Clean Light, OLED Black, Catppuccin Mocha, Nord Frost, Dracula, Auto.
+- **7 themes (OLED default)**: OLED Black, Dark Slate, Clean Light, Catppuccin Mocha, Nord Frost, Dracula, Auto.
 - **Scriptable CLI**: `clipora toggle`, `clipora ocr`, and more.
 
 ---
@@ -202,7 +202,7 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 - **History Storage**: All history is stored locally at `~/.local/state/clipora/clipboard-history.json` as plaintext JSON. Copied images are cached under `~/.local/state/clipora/images/`.
 - **Password Manager Protection**: Clipboard entries flagged with `x-kde-passwordManagerHint` (Bitwarden, 1Password, KeePassXC) are automatically ignored and never saved to disk.
 - **Retention Limits**: Set maximum entries (100 to 1000 or unlimited) and age-based cleanup in Settings. Pinned items are protected from pruning.
-- **Local OCR**: OCR runs 100% locally on your machine via `tesseract`. No network requests are made.
+- **Local OCR**: OCR runs 100% locally via `tesseract` (universal offline OCR supporting 100+ languages via `tesseract-langpack-*` and `--langs auto`). No network requests are made.
 
 ---
 

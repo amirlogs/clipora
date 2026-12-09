@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="slate">
+<html lang="en" data-theme="oled">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0d10" />
+  <meta name="theme-color" content="#000000" />
   <title>Clipora — Keyboard-driven Wayland clipboard manager</title>
   <meta name="description" content="A fast, keyboard-driven clipboard manager for Wayland and COSMIC Desktop. Fuzzy search, Enter-to-copy, toggleable two-pane Vim editor, local screen OCR, and 7 built-in themes." />
   <link rel="canonical" href="https://amirlogs.github.io/clipora/" />
@@ -32,9 +32,9 @@
     (function () {
       document.documentElement.classList.add('js');
       try {
-        var pref = localStorage.getItem('clipora-theme') || 'slate';
+        var pref = localStorage.getItem('clipora-theme') || 'oled';
         var resolved = pref === 'system'
-          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'slate')
+          ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'oled')
           : pref;
         document.documentElement.setAttribute('data-theme', resolved);
       } catch (e) {}
@@ -142,7 +142,7 @@
           <p class="eyebrow">02 · Window &amp; layout</p>
           <h3>Custom overlay sizing and toggleable Vim editor pane.</h3>
           <p>
-            Pick <strong>Compact</strong>, <strong>Default</strong>, or <strong>Large</strong> presets or fine-tune width (<code>440–1400 px</code>) and height (<code>340–1000 px</code>). Prefer a single-column list? Hide the right-side editing pane in Settings.
+            Pick <strong>Compact</strong>, <strong>Default</strong>, or <strong>Large</strong> presets or fine-tune width (<code>440–1400 px</code>) and height (<code>340–1000 px</code>). Choose <strong>Two-pane</strong>, <strong>Tab-switch</strong> (<code>Tab</code> swaps between full-width list and editor), or <strong>List only</strong> in Settings.
           </p>
           <button class="btn btn-ghost" type="button" data-toggle-pane>Hide editor pane</button>
         </div>
@@ -191,7 +191,7 @@
           <p class="eyebrow">04 · Local OCR &amp; privacy</p>
           <h3>Screen-region OCR and password-manager safety.</h3>
           <p>
-            Capture any region on screen and extract text locally with <code>tesseract</code>, <code>grim</code>, and <code>slurp</code>. Clipboard offers flagged with <code>x-kde-passwordManagerHint</code> are ignored and never written to disk.
+            Capture any region on screen and extract text locally across 100+ languages with universal <code>tesseract</code> OCR (supports <code>--langs auto</code>), <code>grim</code>, and <code>slurp</code>. Clipboard offers flagged with <code>x-kde-passwordManagerHint</code> are ignored and never written to disk.
           </p>
         </div>
         <div class="feature-visual">
@@ -240,8 +240,8 @@
       <p class="section-sub">Switch between dark, OLED, pastel, and light palettes, or follow your system preference.</p>
 
       <div class="theme-grid">
-        <button type="button" data-theme-btn="slate" aria-pressed="true"><span class="sw" style="--b:#0b0d10;--a:#ff7a59"></span>Dark Slate</button>
-        <button type="button" data-theme-btn="oled" aria-pressed="false"><span class="sw" style="--b:#000000;--a:#ff7a59"></span>OLED Black</button>
+        <button type="button" data-theme-btn="slate" aria-pressed="false"><span class="sw" style="--b:#0b0d10;--a:#ff7a59"></span>Dark Slate</button>
+        <button type="button" data-theme-btn="oled" aria-pressed="true"><span class="sw" style="--b:#000000;--a:#ff7a59"></span>OLED Black</button>
         <button type="button" data-theme-btn="mocha" aria-pressed="false"><span class="sw" style="--b:#1e1e2e;--a:#fab387"></span>Catppuccin Mocha</button>
         <button type="button" data-theme-btn="nord" aria-pressed="false"><span class="sw" style="--b:#2e3440;--a:#88c0d0"></span>Nord Frost</button>
         <button type="button" data-theme-btn="dracula" aria-pressed="false"><span class="sw" style="--b:#282a36;--a:#ff79c6"></span>Dracula</button>

@@ -2,11 +2,11 @@
   const root = document.documentElement;
   const THEME_KEY = 'clipora-theme';
   const lightQuery = matchMedia('(prefers-color-scheme: light)');
-  let pref = 'slate';
-  try { pref = localStorage.getItem(THEME_KEY) || 'slate'; } catch (e) {}
+  let pref = 'oled';
+  try { pref = localStorage.getItem(THEME_KEY) || 'oled'; } catch (e) {}
 
   /* ---------- Theme switcher (Dark, Light, + 5 built-in presets) ---------- */
-  const resolve = (p) => (p === 'system' ? (lightQuery.matches ? 'light' : 'slate') : p);
+  const resolve = (p) => (p === 'system' ? (lightQuery.matches ? 'light' : 'oled') : p);
 
   function applyTheme(p, save = true) {
     pref = p;
@@ -32,7 +32,7 @@
   if (modeBtn) {
     modeBtn.addEventListener('click', () => {
       const current = root.getAttribute('data-theme');
-      applyTheme(current === 'light' ? 'slate' : 'light');
+      applyTheme(current === 'light' ? 'oled' : 'light');
     });
   }
 
