@@ -1514,6 +1514,27 @@ FloatingWindow {
                 }
               }
             }
+
+            SettingsRow {
+              width: parent.width
+              label: "Position"
+              description: "Screen anchor for the clipboard overlay."
+              SSegment {
+                model: [
+                  { val: "center",       label: "Center" },
+                  { val: "top-left",     label: "Top left" },
+                  { val: "top-right",    label: "Top right" },
+                  { val: "bottom-left",  label: "Bottom left" },
+                  { val: "bottom-right", label: "Bottom right" }
+                ]
+                currentValue: win.settings.appearance.windowPosition || "center"
+                onSelected: function(v) {
+                  win.mutateSetting(function(s) {
+                    s.appearance.windowPosition = v
+                  })
+                }
+              }
+            }
           }
 
           // Footer spacer

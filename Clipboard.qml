@@ -151,6 +151,7 @@ Item {
   readonly property bool isSwitchMode: root.paneMode === "switch"
   readonly property bool showLeftPane: !root.isSwitchMode || root.activePanel === "list"
   readonly property bool showRightPane: root.paneMode === "split" || (root.isSwitchMode && root.activePanel === "preview")
+  readonly property string windowPosition: (root.settings.appearance && root.settings.appearance.windowPosition) ? root.settings.appearance.windowPosition : "center"
   readonly property int configuredWidth: (root.settings.appearance && root.settings.appearance.windowWidth) ? root.settings.appearance.windowWidth : 875
   readonly property int configuredHeight: (root.settings.appearance && root.settings.appearance.windowHeight) ? root.settings.appearance.windowHeight : 600
   property int cardWidth: Math.min(Style.space(root.configuredWidth), panel.width - Style.gapsOut * 2)
@@ -1458,7 +1459,18 @@ Item {
       width: root.cardWidth
       height: root.cardHeight
       radius: root.cornerRadius
-      anchors.centerIn: parent
+      readonly property string effectivePos: root.windowPosition
+      readonly property int edgeGap: Style.gapsOut
+      x: {
+        if (effectivePos === "top-left" || effectivePos === "bottom-left") return edgeGap
+        if (effectivePos === "top-right" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.width - width - edgeGap)
+        return Math.round((panel.width - width) / 2)
+      }
+      y: {
+        if (effectivePos === "top-left" || effectivePos === "top-right") return edgeGap
+        if (effectivePos === "bottom-left" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.height - height - edgeGap)
+        return Math.round((panel.height - height) / 2)
+      }
       color: Util.alpha(root.background, root.settings.appearance.backgroundOpacity)
       borderSpec: root.borderSpec
       padding: root.contentMargin
