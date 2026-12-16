@@ -65,23 +65,29 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ### Option A: Ubuntu / Kali Linux / Debian (GNOME 45–48)
 
-**One-step script install** (automatically checks and installs required `apt` packages, GNOME Shell extension, App Launcher entry, icons, and autostart):
+#### Method 1: Quick Script Install (Recommended)
 ```bash
 git clone -b feat/gnome-extension https://github.com/amirlogs/clipora.git
-cd clipora && ./scripts/install.sh
+cd clipora
+./scripts/install.sh
 ```
+This automatically checks/installs the required `apt` Qt6 QML packages, sets up the GNOME Shell bridge extension, installs the App Launcher entry, icons, and autostart daemon, and starts Clipora.
 
-**Or build and install via `apt` (`.deb`)** — `apt` handles all dependencies automatically:
+#### Method 2: Build & Install `.deb` via `apt`
 ```bash
+git clone -b feat/gnome-extension https://github.com/amirlogs/clipora.git
+cd clipora
 ./packaging/debian/build-deb.sh
 sudo apt install ./dist/clipora_0.1.0_all.deb
 ```
+`apt` automatically resolves and installs all Python/Qt6 QML dependencies.
 
-**Activate the GNOME Shell extension:**
+#### Final Step: Enable the GNOME Shell Extension
 1. **Log out and log back in** (GNOME Shell on Wayland only discovers new extensions on session startup).
 2. Enable and verify:
    ```bash
    gnome-extensions enable clipora@amirlogs.github.io
+   gnome-extensions info clipora@amirlogs.github.io
    ```
 3. Press `Super+V` (or open **Clipora** from the App Launcher / top bar).  
    *(Kali / stock GNOME note: if `Super+V` opens Notifications, run `gnome-extensions prefs clipora@amirlogs.github.io` to fix it in one click.)*
