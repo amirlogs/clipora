@@ -17,18 +17,26 @@ if [[ -t 1 ]]; then
   C_BOLD=$'\033[1m'
   C_DIM=$'\033[2m'
   C_CYAN=$'\033[36m'
+  C_MAGENTA=$'\033[35m'
+  C_BLUE=$'\033[34m'
   C_GREEN=$'\033[32m'
   C_YELLOW=$'\033[33m'
   C_RED=$'\033[31m'
   C_RESET=$'\033[0m'
 else
-  C_BOLD="" C_DIM="" C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
+  C_BOLD="" C_DIM="" C_CYAN="" C_MAGENTA="" C_BLUE="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
 fi
 
 ui_banner() {
   echo ""
-  echo "${C_CYAN}${C_BOLD}  Clipora Installer${C_RESET}"
-  echo "${C_DIM}  ────────────────────────────────────────────────────────────${C_RESET}"
+  echo "${C_CYAN}${C_BOLD}    ╭─────╮${C_RESET}   ${C_CYAN}${C_BOLD} ██████╗██╗     ██╗██████╗  ██████╗ ██████╗  █████╗ ${C_RESET}"
+  echo "${C_CYAN}${C_BOLD}    │ ▄▄▄ │${C_RESET}   ${C_BLUE}${C_BOLD}██╔════╝██║     ██║██╔══██╗██╔═══██╗██╔══██╗██╔══██╗${C_RESET}"
+  echo "${C_CYAN}${C_BOLD}    │ ─── │${C_RESET}   ${C_MAGENTA}${C_BOLD}██║     ██║     ██║██████╔╝██║   ██║██████╔╝███████║${C_RESET}"
+  echo "${C_CYAN}${C_BOLD}    │ ─── │${C_RESET}   ${C_MAGENTA}${C_BOLD}██║     ██║     ██║██╔═══╝ ██║   ██║██╔══██╗██╔══██║${C_RESET}"
+  echo "${C_CYAN}${C_BOLD}    ╰─────╯${C_RESET}   ${C_CYAN}${C_BOLD}╚██████╗███████╗██║██║     ╚██████╔╝██║  ██║██║  ██║${C_RESET}"
+  echo "${C_DIM}               ╚═════╝╚══════╝╚═╝╚═╝      ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝${C_RESET}"
+  echo "${C_DIM}               Fast, keyboard-driven clipboard manager · Vim · OCR${C_RESET}"
+  echo "${C_DIM}  ──────────────────────────────────────────────────────────────────────────${C_RESET}"
 }
 ui_step() { echo "${C_CYAN}${C_BOLD}==>${C_RESET} $1"; }
 ui_ok()   { echo "${C_GREEN}[OK]${C_RESET}   $1"; }

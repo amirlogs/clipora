@@ -63,39 +63,28 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ## Installation
 
-### Option A: Ubuntu / Kali Linux / Debian (GNOME 45–48 via `apt`)
+### Option A: Ubuntu / Kali Linux / Debian (GNOME 45–48)
 
-1. **Install Qt6 QML dependencies via `apt`**:
-   ```bash
-   sudo apt-get update && sudo apt-get install -y \
-     python3-pyqt6 python3-pyqt6.qtquick \
-     qml6-module-qtquick qml6-module-qtquick-controls \
-     qml6-module-qtquick-layouts qml6-module-qtquick-window \
-     qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
-     qml6-module-qtqml-models qml6-module-qt-labs-platform
-   ```
-   Optional offline Screen OCR:
-   ```bash
-   sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
-   ```
+**One-step script install** (automatically checks and installs required `apt` packages, GNOME Shell extension, App Launcher entry, icons, and autostart):
+```bash
+git clone -b feat/gnome-extension https://github.com/amirlogs/clipora.git
+cd clipora && ./scripts/install.sh
+```
 
-2. **Install Clipora**:
-   ```bash
-   git clone -b feat/gnome-extension https://github.com/amirlogs/clipora.git
-   cd clipora
-   ./scripts/install.sh
-   ```
-   The installer auto-detects GNOME, installs the GNOME Shell bridge extension, installs the full QML UI + desktop launcher + icons + autostart daemon, and starts Clipora in the background.
+**Or build and install via `apt` (`.deb`)** — `apt` handles all dependencies automatically:
+```bash
+./packaging/debian/build-deb.sh
+sudo apt install ./dist/clipora_0.1.0_all.deb
+```
 
-3. **Activate the GNOME Shell extension**:
-   - **Log out and log back in** (GNOME Shell on Wayland only discovers new/updated extensions on session startup).
-   - Enable and verify:
-     ```bash
-     gnome-extensions enable clipora@amirlogs.github.io
-     gnome-extensions info clipora@amirlogs.github.io
-     ```
-   - Press `Super+V` (or open **Clipora** from the GNOME App Launcher / top bar indicator).
-   - **Kali Linux / stock GNOME note**: Stock GNOME binds `Super+V` to the Notification List (`toggle-message-tray`). Open `gnome-extensions prefs clipora@amirlogs.github.io` to either move Notifications to `Super+M` or rebind Clipora to `Alt+V` in one click.
+**Activate the GNOME Shell extension:**
+1. **Log out and log back in** (GNOME Shell on Wayland only discovers new extensions on session startup).
+2. Enable and verify:
+   ```bash
+   gnome-extensions enable clipora@amirlogs.github.io
+   ```
+3. Press `Super+V` (or open **Clipora** from the App Launcher / top bar).  
+   *(Kali / stock GNOME note: if `Super+V` opens Notifications, run `gnome-extensions prefs clipora@amirlogs.github.io` to fix it in one click.)*
 
 ---
 

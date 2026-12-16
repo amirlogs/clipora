@@ -3,11 +3,11 @@ Version: 0.1.0
 Section: utils
 Priority: optional
 Architecture: all
-Depends: wl-clipboard, jq
-Recommends: wtype, tesseract-ocr, tesseract-ocr-eng, grim, slurp, xdg-utils
+Depends: python3, python3-pyqt6, python3-pyqt6.qtquick, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qml6-module-qtqml-models, qml6-module-qt-labs-platform, wl-clipboard, jq
+Recommends: tesseract-ocr, tesseract-ocr-eng, xdg-utils
 Maintainer: Amir Ali <amirlogs@github>
 Homepage: https://github.com/amirlogs/clipora
-Description: Modern, keyboard-driven Wayland clipboard manager for Linux
- Fast, keyboard-centric Wayland clipboard manager featuring a two-pane live
- text editor, built-in modal Vim navigation, silent interactive OCR, and
- cross-desktop theme harmonization. Requires Quickshell UI runtime.
+Description: Modern, keyboard-driven Wayland & GNOME clipboard manager for Linux
+ Fast, keyboard-centric clipboard manager featuring a two-pane live text
+ editor, built-in modal Vim navigation, silent interactive OCR, 7 themes,
+ and native GNOME Shell + COSMIC/Wayland integration.

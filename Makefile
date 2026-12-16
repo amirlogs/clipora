@@ -27,7 +27,11 @@ install:
 	cp -a main.qml Clipboard.qml SettingsWindow.qml OcrOverlay.qml capture.sh $(DESTDIR)$(APPDIR)/
 	cp -a ClipboardHistory.js EditorEngine.js Keybindings.js SettingsStore.js ThemeDefinitions.js VimEngine.js $(DESTDIR)$(APPDIR)/
 	cp -a manifest.json $(DESTDIR)$(APPDIR)/
-	cp -a bin Commons Ui assets i18n $(DESTDIR)$(APPDIR)/
+	cp -a bin Commons Ui qs gnome-qt assets i18n $(DESTDIR)$(APPDIR)/
+	if [ -d gnome-extension/clipora@amirlogs.github.io ]; then \
+		install -d $(DESTDIR)$(DATADIR)/gnome-shell/extensions; \
+		cp -a gnome-extension/clipora@amirlogs.github.io $(DESTDIR)$(DATADIR)/gnome-shell/extensions/; \
+	fi
 
 	# Permissions
 	chmod +x $(DESTDIR)$(APPDIR)/bin/clipora* $(DESTDIR)$(APPDIR)/capture.sh
