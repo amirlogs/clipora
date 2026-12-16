@@ -51,23 +51,31 @@ Item {
     // Thumb
     Rectangle {
       id: thumb
-      width: Style.space(14)
-      height: Style.space(14)
-      radius: height / 2
+      readonly property bool active: sliderMouse.containsMouse || sliderMouse.pressed
+      width: active ? Style.space(16) : Style.space(14)
+      height: width
+      radius: width / 2
       anchors.verticalCenter: track.verticalCenter
-      x: root.fraction * (sliderArea.width - width)
+      x: root.fraction * Math.max(0, sliderArea.width - width)
       color: Commons.Color.accent
+      Behavior on width { NumberAnimation { duration: 90 } }
     }
 
     MouseArea {
+      id: sliderMouse
       anchors.fill: parent
+      hoverEnabled: true
+      preventStealing: true
       cursorShape: Qt.PointingHandCursor
       function updateFromMouse(mouseX) {
-        var frac = Math.min(1, Math.max(0, mouseX / sliderArea.width))
+        var usable = Math.max(1, sliderArea.width - thumb.width)
+        var frac = Math.min(1, Math.max(0, (mouseX - thumb.width / 2) / usable))
         var raw = root.min + frac * (root.max - root.min)
         var stepped = Math.round(raw / root.step) * root.step
         var clamped = Math.min(root.max, Math.max(root.min, stepped))
-        root.moved(clamped)
+        if (Math.abs(clamped - root.value) > 0.0001) {
+          root.moved(clamped)
+        }
       }
       onPressed: function(mouse) { updateFromMouse(mouse.x) }
       onPositionChanged: function(mouse) { if (pressed) updateFromMouse(mouse.x) }
@@ -82,7 +90,7 @@ Item {
     color: Util.alpha(Commons.Color.accent, 0.85)
     font.family: Style.font.menuFamily
     font.pixelSize: Style.font.bodySmall
-    width: Style.space(42)
+    width: Style.space(56)
     horizontalAlignment: Text.AlignRight
   }
 }

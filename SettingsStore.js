@@ -28,11 +28,16 @@ function defaultSettings() {
       languages: "eng"
     },
     appearance: {
-      theme: "dark",               // "system" | "dark" | "oled" | "light" | "catppuccin" | "nord" | "dracula"
+      theme: "oled",               // "system" | "dark" | "oled" | "light" | "catppuccin" | "nord" | "dracula"
       accentColor: "default",      // "default" | "purple" | "blue" | "teal" | "green" | "amber" | "coral"
       backgroundOpacity: 0.94,     // 0.50 .. 1.0
       scrimOpacity: 0.45,          // 0.0 .. 0.85
-      cornerRadius: 12             // 0 | 6 | 12 | 18 | 24
+      cornerRadius: 12,            // 0 | 6 | 12 | 18 | 24
+      windowWidth: 875,            // 440 .. 1400
+      windowHeight: 600,           // 340 .. 1000
+      windowPosition: "center",    // "center" | "top-left" | "top-right" | "bottom-left" | "bottom-right"
+      showEditorPane: true,        // show/hide right-side preview & editor pane
+      paneMode: "split"            // "split" | "switch" | "list"
     }
   }
 }
@@ -123,6 +128,25 @@ function parseSettings(raw) {
         var cr = Number(obj.appearance.cornerRadius)
         if (isFinite(cr)) d.appearance.cornerRadius = Math.max(0, Math.min(24, Math.floor(cr)))
       }
+      if (obj.appearance.windowWidth !== undefined) {
+        var ww = Number(obj.appearance.windowWidth)
+        if (isFinite(ww)) d.appearance.windowWidth = Math.max(440, Math.min(1400, Math.floor(ww)))
+      }
+      if (obj.appearance.windowHeight !== undefined) {
+        var wh = Number(obj.appearance.windowHeight)
+        if (isFinite(wh)) d.appearance.windowHeight = Math.max(340, Math.min(1000, Math.floor(wh)))
+      }
+      var validPositions = ["center", "top-left", "top-right", "bottom-left", "bottom-right"]
+      if (typeof obj.appearance.windowPosition === "string" && validPositions.indexOf(obj.appearance.windowPosition) >= 0) {
+        d.appearance.windowPosition = obj.appearance.windowPosition
+      }
+      if (obj.appearance.paneMode === "split" || obj.appearance.paneMode === "switch" || obj.appearance.paneMode === "list") {
+        d.appearance.paneMode = obj.appearance.paneMode
+        d.appearance.showEditorPane = (obj.appearance.paneMode !== "list")
+      } else if (typeof obj.appearance.showEditorPane === "boolean") {
+        d.appearance.showEditorPane = obj.appearance.showEditorPane
+        d.appearance.paneMode = obj.appearance.showEditorPane ? "split" : "list"
+      }
     }
     return d
   } catch (e) {
@@ -132,6 +156,35 @@ function parseSettings(raw) {
 
 function serializeSettings(settings) {
   return JSON.stringify(parseSettings(settings), null, 2) + "\n"
+}
+
+function resetCategory(settings, category) {
+  var next = parseSettings(settings)
+  var def = defaultSettings()
+  if (category === "general") {
+    next.general = def.general
+  } else if (category === "editor") {
+    next.editor = def.editor
+  } else if (category === "navigation") {
+    next.navigation = def.navigation
+  } else if (category === "clipboard") {
+    next.clipboard = def.clipboard
+  } else if (category === "ocr") {
+    next.ocr = def.ocr
+  } else if (category === "appearance") {
+    next.appearance.theme = def.appearance.theme
+    next.appearance.accentColor = def.appearance.accentColor
+    next.appearance.backgroundOpacity = def.appearance.backgroundOpacity
+    next.appearance.scrimOpacity = def.appearance.scrimOpacity
+    next.appearance.cornerRadius = def.appearance.cornerRadius
+  } else if (category === "layout") {
+    next.appearance.windowWidth = def.appearance.windowWidth
+    next.appearance.windowHeight = def.appearance.windowHeight
+    next.appearance.windowPosition = def.appearance.windowPosition
+    next.appearance.showEditorPane = def.appearance.showEditorPane
+    next.appearance.paneMode = def.appearance.paneMode
+  }
+  return next
 }
 
 function matchesSettingSearch(title, description, query) {
@@ -146,6 +199,7 @@ if (typeof module !== "undefined") {
     defaultSettings: defaultSettings,
     parseSettings: parseSettings,
     serializeSettings: serializeSettings,
+    resetCategory: resetCategory,
     matchesSettingSearch: matchesSettingSearch
   }
 }

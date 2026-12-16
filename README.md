@@ -11,7 +11,7 @@ Search your history, edit entries in a built-in Vim-capable editor, and OCR any 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Wayland](https://img.shields.io/badge/Wayland-Linux-purple.svg)](https://wayland.freedesktop.org/)
 
-[Requirements](#compatibility--requirements) · [Installation](#installation) · [GNOME Guide](docs/installation-gnome.md) · [Usage](#usage) · [Troubleshooting](docs/troubleshooting.md) · [Contributing](#contributing)
+[Requirements](#compatibility--requirements) · [Installation](#installation) · [Usage](#usage) · [Troubleshooting](#troubleshooting) · [Contributing](#contributing)
 
 </div>
 
@@ -27,44 +27,29 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ## Features
 
-- **Instant search**: fuzzy search across text, URLs, code, and images, with All / Pinned tabs and type filters.
-- **Two-pane editor**: edit any entry in place, with undo/redo and in-entry search (`Ctrl+F`).
+- **Instant search & quick-copy**: fuzzy search across text, URLs, code, and images, with All / Pinned tabs, type filters, and instant **Enter-to-copy** when typing a new snippet with no matches.
+- **Two-pane or Tab-switch editor**: edit any entry in place with undo/redo and in-entry search (`Ctrl+F`), switch between full-width list and editor with `Tab`, or hide the editor pane in **Window & Layout**.
+- **Customizable window size & live preview**: choose **Compact**, **Default**, or **Large** presets or dial in exact width (`440–1400 px`) and height (`340–1000 px`) while previewing the real Clipora window live.
 - **Optional Vim mode**: motions, operators (`ciw`, `di(`, `dd`), visual modes, and `/` search.
-- **Screen OCR**: select a screen region and the text goes straight to your clipboard (local `tesseract` + `grim`).
+- **Universal Screen OCR**: select a screen region and extract text offline across 100+ languages via `tesseract` + `grim` (supports `--langs auto` for all installed language packs).
 - **Privacy-aware**: ignores password-manager clipboard flags. Retention limits and automatic pruning.
-- **7 themes**: Dark Slate, Clean Light, OLED Black, Catppuccin Mocha, Nord Frost, Dracula, Auto.
+- **7 themes (OLED default)**: OLED Black, Dark Slate, Clean Light, Catppuccin Mocha, Nord Frost, Dracula, Auto.
 - **Scriptable CLI**: `clipora toggle`, `clipora ocr`, and more.
 
 ---
 
 ## Compatibility & Requirements
 
-### Supported Compositors & Desktops
+### Supported Compositors
 
-Clipora provides two frontends depending on your desktop environment:
-- **GNOME Shell Extension Frontend**: Built specifically for GNOME 46 (Ubuntu 24.04). It runs natively inside the shell process, captures clipboard offers directly, and does not require Quickshell or layer-shell protocols. See [docs/gnome.md](docs/gnome.md).
-- **Quickshell Overlay Frontend**: Built for Wayland compositors that implement `zwlr_layer_shell_v1` (COSMIC, Sway, Hyprland, etc.).
-
-| Status | Desktop / Compositor | Frontend | Notes |
-|--------|----------------------|----------|-------|
-| **Tested** | GNOME 46 (Ubuntu 24.04) | GNOME Extension | Full support via native shell extension |
-| **Tested** | COSMIC (`cosmic-comp`) | Quickshell | Full support for overlay, auto-paste, and shortcuts |
-| **Tested** | Sway | Quickshell | Full support (`bindsym` configuration) |
-| **Tested** | Hyprland | Quickshell | Full support (`bind` configuration) |
-| **Should work** | Wayfire, River, KDE Plasma Wayland | Quickshell | Works with `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
+| Status | Compositor | Notes |
+|--------|------------|-------|
+| **Tested** | COSMIC (`cosmic-comp`) on Fedora | Full support for overlay, auto-paste, and shortcuts |
+| **Community / Untested** | Sway, Hyprland, Wayfire, River | Requires `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
+| **Not supported** | GNOME / Mutter | Mutter lacks layer-shell and virtual-keyboard protocols by default |
 
 ### Dependencies
 
-#### For GNOME 46 (Ubuntu 24.04)
-- **Required**:
-  - `gnome-shell` (46)
-  - `jq` (JSON processing)
-- **Optional**:
-  - `tesseract-ocr`, `grim`, `slurp` (for CLI screen OCR via `clipora ocr`)
-
-*(Note: Quickshell, wl-clipboard, and wtype are not required when running on GNOME).*
-
-#### For Quickshell Frontend (COSMIC, Sway, Hyprland, KDE)
 - **Required**:
   - `quickshell` (Wayland layer-shell UI runtime)
   - `wl-clipboard` (`wl-paste` and `wl-copy`)
@@ -76,31 +61,9 @@ Clipora provides two frontends depending on your desktop environment:
 
 ---
 
-## Installation
-
-> [!TIP]
-> **Dedicated Installation Guides:**
-> - 🐧 **[GNOME Installation Guide (Ubuntu 24.04)](docs/installation-gnome.md)**
-> - 🚀 **[Quickshell Installation Guide (COSMIC, Sway, Hyprland)](docs/installation-quickshell.md)**
-> - 📦 **[Dependencies Matrix](docs/dependencies.md)** · 🧭 **[Getting Started](docs/getting-started.md)** · 🛠️ **[Troubleshooting Guide](docs/troubleshooting.md)**
+## Installation (Fedora + COSMIC Desktop)
 
 ### 1. Install Dependencies
-
-#### Ubuntu 24.04 (GNOME 46)
-
-Clipora runs natively on Ubuntu 24.04 as a GNOME Shell extension without requiring Quickshell.
-
-Install base dependency:
-```bash
-sudo apt update && sudo apt install -y jq
-```
-
-*(Optional, for OCR support via CLI)*:
-```bash
-sudo apt install -y tesseract-ocr tesseract-ocr-eng grim slurp
-```
-
-#### Fedora 40 / 41 / 42 (COSMIC / Sway / Hyprland)
 
 Install base dependencies:
 ```bash
@@ -112,38 +75,19 @@ Install Quickshell (available in Fedora 41+ repos or via Copr):
 sudo dnf copr enable -y outis/quickshell && sudo dnf install -y quickshell
 ```
 
-#### Arch Linux / Manjaro (COSMIC / Sway / Hyprland)
-
-Install base dependencies:
-```bash
-sudo pacman -S --needed wl-clipboard wtype jq tesseract tesseract-data-eng grim slurp
-```
-
-Install Quickshell via AUR:
-```bash
-paru -S quickshell-git
-```
-
 ---
 
 ### 2. Install Clipora
 
-The installer automatically detects your desktop environment and installs the corresponding frontend (`gnome` on GNOME/Ubuntu, `quickshell` on COSMIC/Sway/Hyprland):
-
-#### One-Line Installer (Recommended)
+#### Release Installer (Recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash
+curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash
 ```
 
-On COSMIC, pass `--with-shortcut` to automatically bind `Super+V`:
+Pass `--with-shortcut` to automatically bind `Super+V` on COSMIC, and `--with-ocr` (or `--skip-ocr`) to control optional Tesseract OCR installation:
 ```bash
-curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash -s -- --with-shortcut
-```
-
-You can also explicitly force a frontend with `--frontend=gnome` or `--frontend=quickshell`:
-```bash
-curl -fsSL https://raw.githubusercontent.com/amirlogs/clipora/main/scripts/install.sh | bash -s -- --frontend=gnome
+curl -fsSL https://github.com/amirlogs/clipora/releases/download/v0.1.0/install.sh | bash -s -- --with-shortcut
 ```
 
 #### From Git Source
@@ -154,34 +98,23 @@ cd clipora
 ./scripts/install.sh
 ```
 
+This links `clipora` to `~/.local/bin/clipora`, installs the desktop & autostart entries, and starts the background daemon. Make sure `~/.local/bin` is in your `PATH`.
+
 ---
 
-### 3. First Run & Activation
+### 3. First Run & Autostart
 
-#### On Ubuntu 24.04 / GNOME:
-1. **Save your work.**
-2. **Log out and log back in** (GNOME Shell on Wayland only detects new extensions during session startup; running `gnome-extensions enable` before logging out will report that the extension does not exist).
-3. Enable the extension:
-   ```bash
-   gnome-extensions enable clipora@amirlogs.github.io
-   ```
-4. Verify the extension is loaded:
-   ```bash
-   gnome-extensions info clipora@amirlogs.github.io
-   ```
-5. Press `Super+V` to open the popup, or click the clipboard icon in the top panel.
-6. See **[docs/installation-gnome.md](docs/installation-gnome.md)** and **[docs/gnome.md](docs/gnome.md)** for preferences and details.
+Start the background daemon:
+```bash
+clipora --daemon &
+```
 
-#### On COSMIC, Sway, or Hyprland:
-1. Start the background daemon:
-   ```bash
-   clipora --daemon &
-   ```
-2. Test opening the overlay:
-   ```bash
-   clipora toggle
-   ```
-   *(Clipora automatically installs an autostart desktop entry at `~/.config/autostart/clipora.desktop` so the background daemon starts automatically upon login).*
+Test opening the overlay:
+```bash
+clipora toggle
+```
+
+Clipora automatically installs an autostart desktop entry at `~/.config/autostart/clipora.desktop` so the background daemon starts automatically upon login.
 
 ---
 
@@ -208,7 +141,7 @@ Copy text, links, or images as usual, then press `Super+V` to open Clipora.
 |-----|--------|
 | `Super+V` | Open / close overlay |
 | `↑` `↓` | Move through entries |
-| `Enter` | Paste selected entry |
+| `Enter` | Paste selected entry (or copy & save typed search query when no matches) |
 | `Shift+Enter` | Copy without pasting |
 | `Ctrl+P` | Pin / unpin selected entry |
 | `Delete` | Delete entry (with undo toast) |
@@ -217,7 +150,6 @@ Copy text, links, or images as usual, then press `Super+V` to open Clipora.
 | `F1` or `?` | In-app shortcut cheat sheet |
 
 Full reference documentation:
-- **[docs/gnome.md](docs/gnome.md)**: GNOME Shell extension setup, features, and preferences
 - **[docs/keyboard-shortcuts.md](docs/keyboard-shortcuts.md)**: complete navigation and shortcut list
 - **[docs/vim-mode.md](docs/vim-mode.md)**: Vim motions, operators, and search guide
 - **[docs/themes.md](docs/themes.md)**: theme palettes, accent tints, and transparency options
@@ -251,26 +183,26 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 ### CLI Reference
 
 | Command | Action |
-|---------|--------|
-| `clipora toggle` | Open if closed, close if open (Quickshell frontend) |
-| `clipora open` | Open overlay explicitly |
-| `clipora close` | Close overlay explicitly |
+|---|---|
+| `clipora toggle` | Open if closed, close if open |
+| `clipora open` | Open explicitly |
+| `clipora close` | Close explicitly |
 | `clipora status` | Output daemon state (`opened` or `closed`) |
 | `clipora ocr` | Trigger screen OCR directly |
 | `clipora settings` | Open visual settings window |
 | `clipora install-shortcut` | Configure desktop shortcut |
-| `clipora --daemon` | Run background daemon in foreground (for debugging) |
+| `clipora --daemon` | Run in foreground (for debugging) |
 | `clipora kill` | Stop daemon and background watchers |
 
 ---
 
 ## Configuration & Privacy
 
-- **Settings**: Press `Ctrl+,` inside Clipora or run `clipora settings`. On GNOME, open extension settings via `gnome-extensions prefs clipora@amirlogs.github.io`.
+- **Settings**: Press `Ctrl+,` inside Clipora or run `clipora settings`. Use **Window & Layout** to adjust overlay dimensions (`440–1400 × 340–1000 px`) or toggle the right-side editor pane, and use the **Reset** button on any category page (or **Reset to Defaults**) to restore defaults.
 - **History Storage**: All history is stored locally at `~/.local/state/clipora/clipboard-history.json` as plaintext JSON. Copied images are cached under `~/.local/state/clipora/images/`.
 - **Password Manager Protection**: Clipboard entries flagged with `x-kde-passwordManagerHint` (Bitwarden, 1Password, KeePassXC) are automatically ignored and never saved to disk.
 - **Retention Limits**: Set maximum entries (100 to 1000 or unlimited) and age-based cleanup in Settings. Pinned items are protected from pruning.
-- **Local OCR**: OCR runs 100% locally on your machine via `tesseract`. No network requests are made.
+- **Local OCR**: OCR runs 100% locally via `tesseract` (universal offline OCR supporting 100+ languages via `tesseract-langpack-*` and `--langs auto`). No network requests are made.
 
 ---
 
@@ -278,38 +210,25 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 
 | Problem | Fix |
 |---|---|
-| `GNOME extension not visible in Extensions app` | Log out and log back in (GNOME Shell only indexes new extensions at session startup). |
-| `exec: quickshell: not found` | If running on GNOME, reinstall with `./scripts/install.sh --frontend=gnome` (Quickshell is not used on GNOME). On COSMIC/Sway/Hyprland, install Quickshell via Copr or AUR. |
+| `exec: quickshell: not found` | `quickshell` is required. Install it via your package manager (Copr on Fedora, AUR on Arch, or Nix). |
 | `clipora: command not found` | Ensure `~/.local/bin` is in your `PATH` by adding `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. |
-| `Super+V` does nothing | On GNOME, verify the extension is enabled with `gnome-extensions enable clipora@amirlogs.github.io`. On COSMIC/Sway/Hyprland, run `clipora install-shortcut`. |
-| `Enter` doesn't paste into window | On Wayland compositors lacking virtual keyboard support, or if `wtype` is missing, press `Shift+Enter` (or `Enter` in GNOME) to copy, then paste with `Ctrl+V`. |
+| `Super+V` does nothing | Bind `clipora toggle` in your desktop settings or run `clipora install-shortcut`. |
+| `Enter` doesn't paste into window | Your compositor may lack virtual keyboard support or `wtype` is missing. Press `Shift+Enter` then paste with `Ctrl+V`. |
 | OCR returns no text | Check that `tesseract`, `tesseract-langpack-eng`, `grim`, and `slurp` are installed. |
 | Daemon fails to start | Run `clipora --daemon` in your terminal to see real-time error logs and missing dependencies. |
-| Check GNOME extension logs | Run `journalctl -f -o cat /usr/bin/gnome-shell \| grep '\[Clipora\]'` to inspect extension events in real time. |
 
 ---
 
 ## How It Works
 
-Clipora provides two architectures tailored to Wayland compositor capabilities:
-
-### GNOME 46 (Ubuntu 24.04)
-Runs directly inside the GNOME Shell process as an extension, capturing clipboard updates without external daemons:
 ```
-Meta.Selection (owner-changed) ──▶ ~/.local/state/clipora/ ──▶ Shell Panel & Popup UI
-                                          ▲
-                                          │
-                              clipora CLI (settings, ocr)
+wl-paste watcher ──▶ local history store ──▶ Quickshell UI (QML)
+                            ▲
+                            │
+              clipora CLI (toggle, ocr, ...)
 ```
 
-### COSMIC, Sway, Hyprland (Quickshell Overlay)
-Uses native Wayland protocols (`zwlr_layer_shell_v1`) to present a fast desktop HUD:
-```
-wl-paste --watch ──▶ ~/.local/state/clipora/ ──▶ Quickshell Overlay (QML)
-                             ▲
-                             │
-                clipora CLI (toggle, ocr)
-```
+Clipora uses lightweight native `wl-paste` watchers that record clipboard offers to the local JSON store without polling or background UI overhead. When invoked via global shortcut or CLI, Quickshell displays a high-performance Wayland layer-shell overlay centered on your active display.
 
 ---
 

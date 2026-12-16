@@ -120,8 +120,77 @@ FloatingWindow {
   function mutateSetting(mutator) {
     var next = SettingsStore.parseSettings(win.settings)
     mutator(next)
-    win.settings = next
     win.updateSettings(next)
+  }
+
+  function resetCategoryDefaults(category) {
+    if (category === "keys") {
+      win.updateKeybindings(Keybindings.defaultConfig(), [])
+    } else {
+      win.updateSettings(SettingsStore.resetCategory(win.settings, category))
+    }
+  }
+
+  component CategoryHeader: Item {
+    property string title: ""
+    property string subtitle: ""
+    property string categoryKey: ""
+    width: parent.width
+    height: Style.space(36)
+
+    Text {
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text: title
+      color: Commons.Color.menu.selectedText
+      font.family: Style.font.menuFamily
+      font.pixelSize: Style.font.heading
+      font.weight: Font.DemiBold
+    }
+
+    Row {
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      spacing: Style.space(10)
+
+      Text {
+        visible: subtitle.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        text: subtitle
+        color: Util.alpha(Commons.Color.menu.text, 0.55)
+        font.family: Style.font.menuFamily
+        font.pixelSize: Style.font.bodySmall
+      }
+
+      Rectangle {
+        visible: categoryKey.length > 0
+        anchors.verticalCenter: parent.verticalCenter
+        width: catResetText.implicitWidth + Style.space(18)
+        height: Style.space(26)
+        radius: Style.space(6)
+        color: catResetMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.14) : Util.alpha(Commons.Color.menu.text, 0.05)
+        border.width: Style.normalBorderWidth
+        border.color: catResetMouse.containsMouse ? Util.alpha(Commons.Color.urgent, 0.45) : Util.alpha(Commons.Color.menu.border, 0.25)
+
+        Text {
+          id: catResetText
+          anchors.centerIn: parent
+          text: "Reset"
+          color: catResetMouse.containsMouse ? Commons.Color.urgent : Util.alpha(Commons.Color.menu.text, 0.72)
+          font.family: Style.font.menuFamily
+          font.pixelSize: Style.font.caption
+          font.weight: Font.Medium
+        }
+
+        MouseArea {
+          id: catResetMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: win.resetCategoryDefaults(categoryKey)
+        }
+      }
+    }
   }
 
   function actionLabelFor(scope, action) {
@@ -274,7 +343,8 @@ FloatingWindow {
     { key: "navigation", label: "Navigation" },
     { key: "clipboard",  label: "Clipboard" },
     { key: "ocr",        label: "OCR" },
-    { key: "appearance", label: "Appearance" }
+    { key: "appearance", label: "Appearance" },
+    { key: "layout",     label: "Window & Layout" }
   ]
 
   Rectangle {
@@ -557,30 +627,9 @@ FloatingWindow {
         width: parent.width - Style.space(196) - 1 - Style.space(16)
         height: parent.height
         clip: true
-        contentWidth: width - Style.space(12)
+        contentWidth: width
         contentHeight: contentCol.implicitHeight + Style.space(24)
         boundsBehavior: Flickable.StopAtBounds
-
-        // Auto-hiding scrollbar thumb
-        Rectangle {
-          id: scrollbarThumb
-          readonly property bool shouldShow: (contentFlick.contentHeight > contentFlick.height) && (contentFlick.moving || flickHover.hovered)
-          visible: opacity > 0
-          opacity: shouldShow ? 0.45 : 0.0
-          anchors.right: parent.right
-          anchors.rightMargin: Style.space(2)
-          y: Math.max(0, contentFlick.visibleArea.yPosition * contentFlick.height)
-          width: Style.space(3)
-          height: Math.max(Style.space(24), contentFlick.visibleArea.heightRatio * contentFlick.height)
-          radius: Style.space(2)
-          color: Commons.Color.menu.text
-          z: 5
-          Behavior on opacity { NumberAnimation { duration: 180 } }
-        }
-
-        HoverHandler {
-          id: flickHover
-        }
 
         Column {
           id: contentCol
@@ -595,19 +644,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            // Page title
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "General"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "General"; categoryKey: "general" }
 
             SettingsSection { title: "Startup"; width: parent.width }
 
@@ -646,18 +683,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Keyboard & Shortcuts"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Keyboard & Shortcuts"; categoryKey: "keys" }
 
             WarningBanner {
               visible: win.shortcutSyncError.length > 0
@@ -865,18 +891,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Editor"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Editor"; categoryKey: "editor" }
 
             SettingsSection { title: "Editing mode"; width: parent.width }
 
@@ -959,18 +974,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Navigation"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "Navigation"; categoryKey: "navigation" }
 
             SettingsSection { title: "List behavior"; width: parent.width }
 
@@ -993,26 +997,10 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                text: "Clipboard & Retention"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.right: parent.right
-                text: win.historyCount + " unpinned · " + win.pinnedCount + " pinned"
-                color: Util.alpha(Commons.Color.menu.text, 0.55)
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.bodySmall
-              }
+            CategoryHeader {
+              title: "Clipboard & Retention"
+              subtitle: win.historyCount + " unpinned · " + win.pinnedCount + " pinned"
+              categoryKey: "clipboard"
             }
 
             SettingsSection { title: "History capacity"; width: parent.width }
@@ -1226,18 +1214,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            Item {
-              width: parent.width
-              height: Style.space(36)
-              Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "OCR"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
+            CategoryHeader { title: "OCR"; categoryKey: "ocr" }
 
             SettingsSection { title: "Feature"; width: parent.width }
 
@@ -1291,316 +1268,7 @@ FloatingWindow {
             width: parent.width
             spacing: 0
 
-            // Header row with title and backdrop mode pills
-            Item {
-              width: parent.width
-              height: Style.space(34)
-
-              Text {
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                text: "Appearance"
-                color: Commons.Color.menu.selectedText
-                font.family: Style.font.menuFamily
-                font.pixelSize: Style.font.heading
-                font.weight: Font.DemiBold
-              }
-            }
-
-            // Compact Live Interactive Preview with High-Contrast Backdrops
-            Rectangle {
-              width: parent.width
-              height: Style.space(136)
-              radius: Math.max(6, Style.space(8))
-              color: Util.alpha(Commons.Color.menu.text, 0.04)
-              border.width: 1
-              border.color: Util.alpha(Commons.Color.menu.text, 0.12)
-              clip: true
-
-              // 1. Wallpaper Backdrop: Vivid Sunset & Glowing Horizon
-              Rectangle {
-                anchors.fill: parent
-                visible: win.previewBackdrop === "wallpaper"
-                gradient: Gradient {
-                  GradientStop { position: 0.0; color: "#ff5e62" }
-                  GradientStop { position: 0.35; color: "#e056fd" }
-                  GradientStop { position: 0.70; color: "#4834d4" }
-                  GradientStop { position: 1.0; color: "#130f40" }
-                }
-
-                // Radiant sun circle behind overlay
-                Rectangle {
-                  width: Style.space(38)
-                  height: width
-                  radius: width / 2
-                  color: "#f9ca24"
-                  opacity: 0.9
-                  anchors.right: parent.right
-                  anchors.rightMargin: Style.space(32)
-                  anchors.top: parent.top
-                  anchors.topMargin: Style.space(10)
-                }
-
-                // Geometric landscape ground
-                Rectangle {
-                  anchors.bottom: parent.bottom
-                  anchors.left: parent.left
-                  anchors.right: parent.right
-                  height: Style.space(22)
-                  color: "#0a0a16"
-                  opacity: 0.8
-                }
-              }
-
-              // 2. Code Editor Backdrop: Syntax Highlighted Lines
-              Rectangle {
-                anchors.fill: parent
-                visible: win.previewBackdrop === "code"
-                color: "#181a1f"
-
-                Column {
-                  anchors.fill: parent
-                  anchors.margins: Style.space(8)
-                  spacing: Style.space(3)
-
-                  Row {
-                    spacing: Style.space(6)
-                    Text { text: "1"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                    Text { text: "import { Clipora } from '@desktop/core';"; color: "#61afef"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                  }
-                  Row {
-                    spacing: Style.space(6)
-                    Text { text: "2"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                    Text { text: "const theme = resolvePalette('nord');"; color: "#e5c07b"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                  }
-                  Row {
-                    spacing: Style.space(6)
-                    Text { text: "3"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                    Text { text: "const overlay = new Window({ opacity: 0.85 });"; color: "#98c379"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                  }
-                  Row {
-                    spacing: Style.space(6)
-                    Text { text: "4"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                    Text { text: "export default overlay.mount('#wayland-hud');"; color: "#c678dd"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                  }
-                  Row {
-                    spacing: Style.space(6)
-                    Text { text: "5"; color: "#4b5263"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                    Text { text: "// Fast, reactive Wayland clipboard overlay"; color: "#5c6370"; font.family: "monospace"; font.pixelSize: Style.font.caption - 1 }
-                  }
-                }
-              }
-
-              // 3. Grid Backdrop: High-contrast Checkerboard for Transparency
-              Canvas {
-                id: checkerCanvas
-                anchors.fill: parent
-                visible: win.previewBackdrop === "checker"
-                onPaint: {
-                  var ctx = getContext("2d");
-                  var sz = 14;
-                  for (var x = 0; x < width; x += sz) {
-                    for (var y = 0; y < height; y += sz) {
-                      ctx.fillStyle = (((Math.floor(x / sz) + Math.floor(y / sz)) % 2) === 0) ? "#3e4451" : "#21252b";
-                      ctx.fillRect(x, y, sz, sz);
-                    }
-                  }
-                }
-                onVisibleChanged: if (visible) requestPaint()
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
-              }
-
-              // Simulated Scrim Layer (desktop backdrop dimming)
-              Rectangle {
-                anchors.fill: parent
-                color: Util.alpha(win.previewColors.scrim, (win.settings.appearance && win.settings.appearance.scrimOpacity !== undefined) ? win.settings.appearance.scrimOpacity : 0.45)
-              }
-
-              // Backdrop scenario switcher pills
-              Row {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: Style.space(6)
-                spacing: Style.space(4)
-                z: 10
-
-                Repeater {
-                  model: [
-                    { id: "wallpaper", label: "🌅 Sunset" },
-                    { id: "code",      label: "💻 Code" },
-                    { id: "checker",   label: "🏁 Grid" }
-                  ]
-                  Rectangle {
-                    required property var modelData
-                    readonly property bool isActive: win.previewBackdrop === modelData.id
-                    width: modePillText.implicitWidth + Style.space(12)
-                    height: Style.space(20)
-                    radius: height / 2
-                    color: isActive ? Util.alpha("#000000", 0.75) : Util.alpha("#000000", 0.4)
-                    border.width: 1
-                    border.color: isActive ? win.previewColors.accent : Util.alpha(Commons.Color.menu.text, 0.2)
-
-                    Text {
-                      id: modePillText
-                      anchors.centerIn: parent
-                      text: modelData.label
-                      color: isActive ? win.previewColors.accent : Commons.Color.menu.text
-                      font.family: Style.font.menuFamily
-                      font.pixelSize: Style.font.caption - 1
-                      font.weight: isActive ? Font.DemiBold : Font.Normal
-                    }
-
-                    MouseArea {
-                      anchors.fill: parent
-                      cursorShape: Qt.PointingHandCursor
-                      onClicked: win.previewBackdrop = modelData.id
-                    }
-                  }
-                }
-              }
-
-              // Mini Simulated Clipora Window Card
-              Rectangle {
-                id: miniCard
-                width: Math.min(parent.width - Style.space(32), Style.space(380))
-                height: Style.space(92)
-                anchors.centerIn: parent
-                radius: win.settings.appearance.cornerRadius
-                color: Util.alpha(win.previewColors.card, win.settings.appearance.backgroundOpacity)
-                border.width: 1
-                border.color: Util.alpha(win.previewColors.border, 0.75)
-                z: 5
-
-                Column {
-                  anchors.fill: parent
-                  anchors.margins: Style.space(8)
-                  spacing: Style.space(6)
-
-                  // Mini search row
-                  Rectangle {
-                    width: parent.width
-                    height: Style.space(22)
-                    radius: Math.max(3, Style.space(4))
-                    color: Util.alpha(win.previewColors.surface, 0.6)
-                    border.width: 1
-                    border.color: Util.alpha(win.previewColors.accent, 0.6)
-
-                    Row {
-                      anchors.fill: parent
-                      anchors.leftMargin: Style.space(6)
-                      anchors.rightMargin: Style.space(6)
-                      spacing: Style.space(6)
-
-                      Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "🔍"
-                        font.pixelSize: Style.font.caption - 1
-                      }
-
-                      Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Search clipboard history..."
-                        color: Util.alpha(win.previewColors.text, 0.6)
-                        font.family: Style.font.menuFamily
-                        font.pixelSize: Style.font.caption - 1
-                      }
-                    }
-                  }
-
-                  // Mini selected row item
-                  Rectangle {
-                    width: parent.width
-                    height: Style.space(26)
-                    radius: Math.max(3, Style.space(4))
-                    color: win.previewColors.selectedBg
-
-                    Row {
-                      anchors.fill: parent
-                      anchors.leftMargin: Style.space(6)
-                      anchors.rightMargin: Style.space(6)
-                      spacing: Style.space(6)
-
-                      Rectangle {
-                        width: 3
-                        height: parent.height - Style.space(6)
-                        anchors.verticalCenter: parent.verticalCenter
-                        radius: 1
-                        color: win.previewColors.accent
-                      }
-
-                      Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "git clone https://github.com/example/clipora.git"
-                        color: win.previewColors.text
-                        font.family: Style.font.menuFamily
-                        font.pixelSize: Style.font.caption
-                        font.weight: Font.Medium
-                        elide: Text.ElideRight
-                        width: parent.width - Style.space(20)
-                      }
-                    }
-                  }
-
-                  // Mini normal row item
-                  Rectangle {
-                    width: parent.width
-                    height: Style.space(20)
-                    radius: Math.max(3, Style.space(4))
-                    color: "transparent"
-
-                    Row {
-                      anchors.fill: parent
-                      anchors.leftMargin: Style.space(6)
-                      anchors.rightMargin: Style.space(6)
-                      spacing: Style.space(6)
-
-                      Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "★"
-                        color: win.previewColors.accent
-                        font.pixelSize: Style.font.caption - 1
-                      }
-
-                      Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "export CLIPORA_THEME=catppuccin"
-                        color: Util.alpha(win.previewColors.text, 0.75)
-                        font.family: Style.font.menuFamily
-                        font.pixelSize: Style.font.caption
-                        elide: Text.ElideRight
-                        width: parent.width - Style.space(20)
-                      }
-                    }
-                  }
-                }
-              }
-
-              // Preview meta badge
-              Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                anchors.margins: Style.space(6)
-                height: Style.space(18)
-                width: previewBadgeText.implicitWidth + Style.space(12)
-                radius: height / 2
-                color: Util.alpha("#000000", 0.65)
-                border.width: 1
-                border.color: Util.alpha(Commons.Color.menu.text, 0.15)
-                z: 10
-
-                Text {
-                  id: previewBadgeText
-                  anchors.centerIn: parent
-                  text: win.previewColors.name + " • " + Math.round(win.settings.appearance.backgroundOpacity * 100) + "% Card • " + Math.round(((win.settings.appearance && win.settings.appearance.scrimOpacity !== undefined) ? win.settings.appearance.scrimOpacity : 0.45) * 100) + "% Scrim"
-                  color: Commons.Color.menu.text
-                  font.family: Style.font.menuFamily
-                  font.pixelSize: Style.font.caption - 2
-                }
-              }
-            }
-
-            Item { width: 1; height: Style.space(6) }
+            CategoryHeader { title: "Appearance"; categoryKey: "appearance" }
 
             // ── GROUP 1: PALETTE & ACCENTS ────────────────────────────────
             SettingsSection { title: "Palette & Accents"; width: parent.width }
@@ -1706,10 +1374,174 @@ FloatingWindow {
             }
           }
 
+          // ── WINDOW & LAYOUT ──────────────────────────────────────────────
+          Column {
+            visible: win.searchQuery
+              ? SettingsStore.matchesSettingSearch("Window Layout Size Preset Width Height Editor Preview Pane Single Column", "Window Layout", win.searchQuery)
+              : win.activeCategory === "layout"
+            width: parent.width
+            spacing: 0
+
+            CategoryHeader { title: "Window & Layout"; categoryKey: "layout" }
+
+            SettingsSection { title: "Overlay Dimensions"; width: parent.width }
+
+            SettingsRow {
+              width: parent.width
+              label: "Size preset"
+              description: "Quickly switch clipboard overlay dimensions."
+              SSegment {
+                model: [
+                  { val: "compact", label: "Compact" },
+                  { val: "default", label: "Default" },
+                  { val: "large",   label: "Large" },
+                  { val: "custom",  label: "Custom" }
+                ]
+                currentValue: {
+                  var w = win.settings.appearance.windowWidth
+                  var h = win.settings.appearance.windowHeight
+                  if (w === 640 && h === 460) return "compact"
+                  if (w === 875 && h === 600) return "default"
+                  if (w === 1100 && h === 720) return "large"
+                  return "custom"
+                }
+                onSelected: function(v) {
+                  if (v === "compact") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 640; s.appearance.windowHeight = 460 })
+                  } else if (v === "default") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 875; s.appearance.windowHeight = 600 })
+                  } else if (v === "large") {
+                    win.mutateSetting(function(s) { s.appearance.windowWidth = 1100; s.appearance.windowHeight = 720 })
+                  }
+                }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Window width"
+              description: "Horizontal width of the clipboard overlay (440–1400 px)."
+              Row {
+                spacing: Style.space(6)
+                SSlider {
+                  width: Style.space(210)
+                  min: 440
+                  max: 1400
+                  step: 10
+                  value: win.settings.appearance.windowWidth
+                  formatValue: function(v) { return Math.round(v) + " px" }
+                  onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowWidth = Math.round(v) }) }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: wDecMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "−"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: wDecMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowWidth = Math.max(440, s.appearance.windowWidth - 10) })
+                  }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: wIncMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "+"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: wIncMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowWidth = Math.min(1400, s.appearance.windowWidth + 10) })
+                  }
+                }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Window height"
+              description: "Vertical height of the clipboard overlay (340–1000 px)."
+              Row {
+                spacing: Style.space(6)
+                SSlider {
+                  width: Style.space(210)
+                  min: 340
+                  max: 1000
+                  step: 10
+                  value: win.settings.appearance.windowHeight
+                  formatValue: function(v) { return Math.round(v) + " px" }
+                  onMoved: function(v) { win.mutateSetting(function(s) { s.appearance.windowHeight = Math.round(v) }) }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: hDecMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "−"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: hDecMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowHeight = Math.max(340, s.appearance.windowHeight - 10) })
+                  }
+                }
+                Rectangle {
+                  width: Style.space(24); height: Style.space(24); radius: Style.space(6)
+                  anchors.verticalCenter: parent.verticalCenter
+                  color: hIncMouse.containsMouse ? Util.alpha(Commons.Color.menu.text, 0.12) : Util.alpha(Commons.Color.menu.text, 0.06)
+                  Text { anchors.centerIn: parent; text: "+"; color: Commons.Color.menu.text; font.pixelSize: Style.font.bodySmall }
+                  MouseArea {
+                    id: hIncMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: win.mutateSetting(function(s) { s.appearance.windowHeight = Math.min(1000, s.appearance.windowHeight + 10) })
+                  }
+                }
+              }
+            }
+
+            SettingsSection { title: "Panes"; width: parent.width }
+
+            SettingsRow {
+              width: parent.width
+              label: "Layout mode"
+              description: "Two-pane shows list & editor side-by-side. Tab-switch shows only the list and uses Tab to switch into full-width editing and back."
+              SSegment {
+                model: [
+                  { val: "split",  label: "Two-pane" },
+                  { val: "switch", label: "Tab-switch" },
+                  { val: "list",   label: "List only" }
+                ]
+                currentValue: win.settings.appearance.paneMode || (win.settings.appearance.showEditorPane === false ? "list" : "split")
+                onSelected: function(v) {
+                  win.mutateSetting(function(s) {
+                    s.appearance.paneMode = v
+                    s.appearance.showEditorPane = (v !== "list")
+                  })
+                }
+              }
+            }
+
+            SettingsRow {
+              width: parent.width
+              label: "Position"
+              description: "Screen anchor for the clipboard overlay."
+              SSegment {
+                model: [
+                  { val: "center",       label: "Center" },
+                  { val: "top-left",     label: "Top left" },
+                  { val: "top-right",    label: "Top right" },
+                  { val: "bottom-left",  label: "Bottom left" },
+                  { val: "bottom-right", label: "Bottom right" }
+                ]
+                currentValue: win.settings.appearance.windowPosition || "center"
+                onSelected: function(v) {
+                  win.mutateSetting(function(s) {
+                    s.appearance.windowPosition = v
+                  })
+                }
+              }
+            }
+          }
+
           // Footer spacer
           Item { width: 1; height: Style.space(8) }
         }
       }
+
     }
 
     // ── SHORTCUT CONFLICT OVERRIDE MODAL ──────────────────────────────────

@@ -6,6 +6,8 @@ RELEASE_INSTALL_DIR="$HOME/.local/share/clipora"
 GNOME_EXT_DIR="$HOME/.local/share/gnome-shell/extensions/clipora@amirlogs.github.io"
 FROM_RELEASE=false
 WITH_SHORTCUT=false
+WITH_OCR=false
+SKIP_OCR=false
 NO_START=false
 VERSION="latest"
 FRONTEND="auto"
@@ -41,6 +43,8 @@ while (( $# > 0 )); do
   case "$1" in
     --from-release) FROM_RELEASE=true; shift ;;
     --with-shortcut) WITH_SHORTCUT=true; shift ;;
+    --with-ocr) WITH_OCR=true; shift ;;
+    --skip-ocr) SKIP_OCR=true; shift ;;
     --no-start) NO_START=true; shift ;;
     --version) VERSION="${2:-latest}"; shift 2 ;;
     --frontend) FRONTEND="${2:-auto}"; shift 2 ;;
@@ -50,12 +54,22 @@ while (( $# > 0 )); do
 Usage: install.sh [OPTIONS]
 
 Options:
+<<<<<<< HEAD
   --frontend <auto|quickshell|gnome>  Select frontend (default: auto)
   --from-release                      Download and install latest GitHub release archive
   --version <tag>                     Install a specific release tag (default: latest)
   --with-shortcut                     Optionally configure Super + V in COSMIC shortcuts
   --no-start                          Do not start daemon after install (quickshell only)
   -h, --help                          Show this help message
+=======
+  --from-release    Download and install the latest GitHub release archive
+  --version <tag>   Install a specific release tag (default: latest)
+  --with-shortcut   Optionally configure Super + V in COSMIC custom shortcuts
+  --with-ocr        Install optional Screen OCR tools (tesseract, grim, slurp)
+  --skip-ocr        Skip installing optional Screen OCR tools without prompting
+  --no-start        Do not start/restart the background daemon after install
+  -h, --help        Show this help message
+>>>>>>> main
 EOF
       exit 0
       ;;
@@ -68,7 +82,82 @@ done
 
 SELECTED_FRONTEND="$(detect_frontend "$FRONTEND" "${XDG_CURRENT_DESKTOP:-}")"
 CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Wayland}"
+<<<<<<< HEAD
 echo "==> Installing Clipora for $CURRENT_DESKTOP (Frontend: $SELECTED_FRONTEND)..."
+=======
+echo "==> Installing Clipora for $CURRENT_DESKTOP..."
+
+# Verify Wayland environment
+if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+  echo "Warning: WAYLAND_DISPLAY is not set. Clipora is built for Wayland compositors." >&2
+fi
+
+if [[ "$CURRENT_DESKTOP" =~ GNOME|Mutter ]]; then
+  echo "Notice: GNOME / Mutter does not support the wlr-layer-shell protocol by default." >&2
+  echo "        Clipora requires a layer-shell extension (such as gnome-shell-extension-wlr-layer-shell) on GNOME." >&2
+fi
+
+# Check required dependencies
+MISSING_REQ=()
+if ! command -v quickshell >/dev/null 2>&1; then
+  MISSING_REQ+=("quickshell  (Wayland UI runtime - https://quickshell.outfoxxed.me/)")
+fi
+if ! command -v wl-paste >/dev/null 2>&1 || ! command -v wl-copy >/dev/null 2>&1; then
+  MISSING_REQ+=("wl-clipboard (Wayland clipboard utilities: wl-paste, wl-copy)")
+fi
+if ! command -v jq >/dev/null 2>&1; then
+  MISSING_REQ+=("jq           (Command-line JSON processor)")
+fi
+
+if (( ${#MISSING_REQ[@]} > 0 )); then
+  echo "" >&2
+  echo "Error: Missing required dependencies:" >&2
+  for dep in "${MISSING_REQ[@]}"; do
+    echo "  - $dep" >&2
+  done
+  echo "" >&2
+  echo "Please install the missing tools using your system package manager and re-run install.sh." >&2
+  echo "See README.md for distro-specific installation commands." >&2
+  exit 1
+fi
+
+# Inform about optional dependencies
+if ! command -v wtype >/dev/null 2>&1; then
+  echo "Notice: 'wtype' is not installed. Direct auto-pasting on Enter will be disabled (copying to clipboard works; paste with Ctrl+V)." >&2
+fi
+
+install_optional_ocr() {
+  if command -v dnf >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via dnf..."
+    sudo dnf install -y tesseract tesseract-langpack-eng grim slurp || return 1
+  elif command -v pacman >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via pacman..."
+    sudo pacman -S --needed --noconfirm tesseract tesseract-data-eng grim slurp || return 1
+  elif command -v apt-get >/dev/null 2>&1; then
+    echo "==> Installing optional OCR packages via apt-get..."
+    sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng grim slurp || return 1
+  else
+    return 1
+  fi
+}
+
+if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
+  if [[ "$SKIP_OCR" == "true" ]]; then
+    echo "Notice: Skipping optional Screen OCR tools (tesseract, grim, slurp)." >&2
+  elif [[ "$WITH_OCR" == "true" ]]; then
+    install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
+  elif [[ -t 0 ]]; then
+    read -r -p "==> Install optional Screen OCR tools (tesseract, grim, slurp)? [y/N] " ocr_reply || true
+    if [[ "$ocr_reply" =~ ^[Yy]$ ]]; then
+      install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
+    else
+      echo "Notice: Skipping optional Screen OCR tools. Screen-region OCR will be unavailable until installed." >&2
+    fi
+  else
+    echo "Notice: 'tesseract', 'grim', or 'slurp' not installed (pass --with-ocr to install). Screen-region OCR will be unavailable until installed." >&2
+  fi
+fi
+>>>>>>> main
 
 # Detect whether we are running from an existing local checkout
 SCRIPT_SOURCE="${BASH_SOURCE[0]:-}"

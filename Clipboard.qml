@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
+import Qt.labs.platform as Platform
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
@@ -143,14 +144,28 @@ Item {
   property int contentMargin: Style.spacing.panelPadding
   property int headerHeight: Math.max(Style.space(34), Style.font.title + Style.spacing.controlPaddingY * 2)
   property int contentSpacing: Style.spacing.md
-  property int cardWidth: Math.min(Style.space(875), panel.width - Style.gapsOut * 2)
-  property int cardHeight: Math.min(Style.space(600), panel.height - Style.gapsOut * 2)
+  readonly property string paneMode: (root.settings.appearance && root.settings.appearance.paneMode)
+    ? root.settings.appearance.paneMode
+    : ((root.settings.appearance && root.settings.appearance.showEditorPane === false) ? "list" : "split")
+  readonly property bool showEditorPane: root.paneMode !== "list"
+  readonly property bool isSwitchMode: root.paneMode === "switch"
+  readonly property bool showLeftPane: !root.isSwitchMode || root.activePanel === "list"
+  readonly property bool showRightPane: root.paneMode === "split" || (root.isSwitchMode && root.activePanel === "preview")
+  readonly property string windowPosition: (root.settings.appearance && root.settings.appearance.windowPosition) ? root.settings.appearance.windowPosition : "center"
+  readonly property int configuredWidth: (root.settings.appearance && root.settings.appearance.windowWidth) ? root.settings.appearance.windowWidth : 875
+  readonly property int configuredHeight: (root.settings.appearance && root.settings.appearance.windowHeight) ? root.settings.appearance.windowHeight : 600
+  property int cardWidth: Math.min(Style.space(root.configuredWidth), panel.width - Style.gapsOut * 2)
+  property int cardHeight: Math.min(Style.space(root.configuredHeight), panel.height - Style.gapsOut * 2)
   property int rowHeight: Math.max(Style.space(50), Style.font.body + Style.font.caption + Style.spacing.rowPaddingX * 2)
   property int historyLimit: root.settings.clipboard.historyLimit
 
   function applySettings(nextSettings) {
     root.settings = SettingsStore.parseSettings(nextSettings)
     root.vimState.jkExit = root.settings.editor.jkExit
+    if (!root.showEditorPane && root.activePanel === "preview") {
+      root.activePanel = "list"
+      root.editorSearchOpen = false
+    }
     settingsFile.setText(SettingsStore.serializeSettings(root.settings))
     root.history = ClipboardHistory.applyLimit(root.history, root.settings.clipboard.historyLimit)
     root.saveHistory()
@@ -635,7 +650,7 @@ Item {
 
   function focusPanel(panelName) {
     if (panelName !== "list" && panelName !== "preview") return
-    if (panelName === "preview" && displayModel.count === 0) return
+    if (panelName === "preview" && (!root.showEditorPane || displayModel.count === 0)) return
     root.activePanel = panelName
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
@@ -979,6 +994,25 @@ Item {
     } else if (row.fullText) {
       Quickshell.execDetached([root.pasteTextScript, "--universal", "--history-index", String(row.historyIndex)])
     }
+  }
+
+  function copySearchQuery(copyOnly) {
+    var text = root.filterText
+    if (!text || text.trim().length === 0) return false
+    root.addClipboardEntry({ type: "text", text: text, source: "search" })
+    var autoPaste = !copyOnly && (root.settings.general && root.settings.general.autoPaste === true)
+    if (autoPaste) {
+      root.opened = false
+      Quickshell.execDetached([root.pasteTextScript, "--universal", "--history-index", "0"])
+    } else {
+      if (root.settings.general.closeOnCopy) root.opened = false
+      else {
+        root.setFilter("")
+        root.showToast("Copied to clipboard", false)
+      }
+      Quickshell.execDetached([root.pasteTextScript, "--copy-only", "--history-index", "0"])
+    }
+    return true
   }
 
   function copySelected(row) {
@@ -1372,9 +1406,42 @@ Item {
     onExited: root.scanOrphanImages()
   }
 
+  Platform.SystemTrayIcon {
+    id: trayIcon
+    visible: true
+    icon.source: Qt.resolvedUrl("assets/icons/hicolor/64x64/apps/clipora.png")
+    tooltip: "Clipora Clipboard"
+    onActivated: function(reason) {
+      if (reason === Platform.SystemTrayIcon.Trigger || reason === Platform.SystemTrayIcon.DoubleClick) {
+        root.toggle()
+      }
+    }
+    menu: Platform.Menu {
+      Platform.MenuItem {
+        text: root.opened ? "Close Clipora" : "Open Clipora"
+        onTriggered: root.toggle()
+      }
+      Platform.MenuItem {
+        text: "Screen OCR"
+        onTriggered: root.startOcr(false)
+      }
+      Platform.MenuItem {
+        text: "Settings"
+        onTriggered: root.openAdvancedSettings()
+      }
+      Platform.MenuSeparator {}
+      Platform.MenuItem {
+        text: "Quit"
+        onTriggered: Qt.quit()
+      }
+    }
+  }
+
   OverlayWindow {
     id: panel
     shown: root.opened
+    shownLayer: WlrLayer.Overlay
+    shownKeyboardFocus: WlrKeyboardFocus.Exclusive
     WlrLayershell.namespace: "clipora"
 
     Rectangle {
@@ -1392,7 +1459,18 @@ Item {
       width: root.cardWidth
       height: root.cardHeight
       radius: root.cornerRadius
-      anchors.centerIn: parent
+      readonly property string effectivePos: root.windowPosition
+      readonly property int edgeGap: Style.gapsOut
+      x: {
+        if (effectivePos === "top-left" || effectivePos === "bottom-left") return edgeGap
+        if (effectivePos === "top-right" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.width - width - edgeGap)
+        return Math.round((panel.width - width) / 2)
+      }
+      y: {
+        if (effectivePos === "top-left" || effectivePos === "top-right") return edgeGap
+        if (effectivePos === "bottom-left" || effectivePos === "bottom-right") return Math.max(edgeGap, panel.height - height - edgeGap)
+        return Math.round((panel.height - height) / 2)
+      }
       color: Util.alpha(root.background, root.settings.appearance.backgroundOpacity)
       borderSpec: root.borderSpec
       padding: root.contentMargin
@@ -1476,32 +1554,7 @@ Item {
           } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_K) {
             root.select(-1)
             event.accepted = true
-          } else {
-            var handledVimList = false
-            if (root.vimMode && !root.listSearchActive && !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier))) {
-              if (event.text === "j") {
-                root.select(1)
-                handledVimList = true
-              } else if (event.text === "k") {
-                root.select(-1)
-                handledVimList = true
-              } else if (event.text === "g") {
-                root.selectAbsolute(0)
-                handledVimList = true
-              } else if (event.text === "G") {
-                root.selectAbsolute(displayModel.count - 1)
-                handledVimList = true
-              } else if (event.text === "l" && displayModel.count > 0) {
-                root.focusPanel("preview")
-                handledVimList = true
-              } else if (event.text === "/" || event.text === "i") {
-                root.listSearchActive = true
-                handledVimList = true
-              }
-            }
-            if (handledVimList) {
-              event.accepted = true
-            } else if ((!root.vimMode || root.listSearchActive) && Util.editsFilter(event, root.filterText)) {
+          } else if (Util.editsFilter(event, root.filterText)) {
               root.setFilter(Util.editedFilter(event, root.filterText))
               event.accepted = true
             } else if (event.key === Qt.Key_Right && event.modifiers === Qt.NoModifier && !root.filterText && displayModel.count > 0) {
@@ -1531,7 +1584,9 @@ Item {
               root.selectAbsolute(displayModel.count - 1)
               event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-              if (root.cursorActive && (event.modifiers & Qt.AltModifier)) root.openIndex(root.selectedIndex)
+              if (displayModel.count === 0 && root.filterText.trim().length > 0) {
+                root.copySearchQuery(!!(event.modifiers & Qt.ShiftModifier))
+              } else if (root.cursorActive && (event.modifiers & Qt.AltModifier)) root.openIndex(root.selectedIndex)
               else if (root.cursorActive && (event.modifiers & Qt.ShiftModifier)) root.alternateActivateIndex(root.selectedIndex)
               else if (root.cursorActive) root.activateIndex(root.selectedIndex)
               else if (displayModel.count > 0) root.cursorActive = true
@@ -1540,7 +1595,6 @@ Item {
               root.setFilter(root.filterText + event.text)
               event.accepted = true
             }
-          }
         }
 
         ConfirmDialog {
@@ -1883,14 +1937,15 @@ Item {
             spacing: 0
 
             Item {
-              width: parent.width / 2
+              visible: root.showLeftPane
+              width: root.showLeftPane ? (root.showRightPane ? parent.width / 2 : parent.width) : 0
               height: parent.height
               clip: true
 
               ListView {
                 id: resultList
                 anchors.fill: parent
-                anchors.rightMargin: root.contentMargin
+                anchors.rightMargin: (root.showLeftPane && root.showRightPane) ? root.contentMargin : 0
                 model: displayModel
                 clip: true
                 spacing: Style.space(4)
@@ -2110,7 +2165,8 @@ Item {
 
             Item {
               id: previewPanel
-              width: parent.width / 2
+              visible: root.showRightPane
+              width: root.showRightPane ? (root.showLeftPane ? parent.width / 2 : parent.width) : 0
               height: parent.height
               clip: true
 
@@ -2124,7 +2180,7 @@ Item {
               readonly property bool isTextEditable: !!activeRow && !activeRow.previewImage && activeRow.entryType === "text"
 
               Rectangle {
-                visible: displayModel.count > 0
+                visible: displayModel.count > 0 && root.showLeftPane
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
@@ -2322,8 +2378,13 @@ Item {
                 color: "transparent"
 
                 Row {
-                  anchors.fill: parent
-                  spacing: Style.space(8)
+                  anchors.left: parent.left
+                  anchors.right: textActionsRow.left
+                  anchors.rightMargin: Style.space(6)
+                  anchors.top: parent.top
+                  anchors.bottom: parent.bottom
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(5) : Style.space(8)
+                  clip: true
 
                   // Mode chip — colored badge
                   Rectangle {
@@ -2438,9 +2499,10 @@ Item {
                 }
 
                 Row {
+                  id: textActionsRow
                   anchors.right: parent.right
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(4)
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(3) : Style.space(4)
 
                   readonly property var smartActions: {
                     var _rev = root.editorRevision
@@ -2466,7 +2528,7 @@ Item {
 
                     Rectangle {
                       required property var modelData
-                      width: txtBtnRow.implicitWidth + Style.space(12)
+                      width: txtBtnRow.implicitWidth + (previewPanel.width < Style.space(340) ? Style.space(8) : Style.space(12))
                       height: Style.space(22)
                       radius: Style.space(4)
                       color: txtBtnMouse.containsMouse ? root.selectedBackground : Util.alpha(root.foreground, 0.08)
@@ -2525,37 +2587,36 @@ Item {
                 height: visible ? Style.space(28) : 0
                 color: "transparent"
 
-                Row {
+                Text {
                   anchors.left: parent.left
+                  anchors.right: imgActionsRow.left
+                  anchors.rightMargin: Style.space(6)
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(8)
-
-                  Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    textFormat: Text.PlainText
-                    text: {
-                      var _rev = root.imageMetaRevision
-                      var r = previewPanel.activeRow
-                      if (!r || !r.previewImage) return ""
-                      var parts = []
-                      var dims = r.path ? root.imageDimensionsMap[r.path] : ""
-                      if (dims) parts.push(dims)
-                      var sz = ClipboardHistory.formatBytes(r.bytes)
-                      if (sz) parts.push(sz)
-                      if (r.mime) parts.push(r.mime)
-                      return parts.join(" · ")
-                    }
-                    color: root.foreground
-                    opacity: 0.68
-                    font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
+                  textFormat: Text.PlainText
+                  elide: Text.ElideRight
+                  text: {
+                    var _rev = root.imageMetaRevision
+                    var r = previewPanel.activeRow
+                    if (!r || !r.previewImage) return ""
+                    var parts = []
+                    var dims = r.path ? root.imageDimensionsMap[r.path] : ""
+                    if (dims) parts.push(dims)
+                    var sz = ClipboardHistory.formatBytes(r.bytes)
+                    if (sz) parts.push(sz)
+                    if (r.mime) parts.push(r.mime)
+                    return parts.join(" · ")
                   }
+                  color: root.foreground
+                  opacity: 0.68
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
                 }
 
                 Row {
+                  id: imgActionsRow
                   anchors.right: parent.right
                   anchors.verticalCenter: parent.verticalCenter
-                  spacing: Style.space(4)
+                  spacing: previewPanel.width < Style.space(340) ? Style.space(3) : Style.space(4)
 
                   Repeater {
                     model: [
@@ -2567,7 +2628,7 @@ Item {
 
                     Rectangle {
                       required property var modelData
-                      width: imgBtnText.implicitWidth + Style.space(12)
+                      width: imgBtnText.implicitWidth + (previewPanel.width < Style.space(340) ? Style.space(8) : Style.space(12))
                       height: Style.space(22)
                       radius: Style.space(4)
                       color: imgBtnMouse.containsMouse ? root.selectedBackground : Util.alpha(root.foreground, 0.08)
@@ -2653,6 +2714,40 @@ Item {
               horizontalAlignment: Text.AlignHCenter
               width: parent.width
               elide: Text.ElideRight
+            }
+
+            Rectangle {
+              visible: root.filterText.trim().length > 0
+              anchors.horizontalCenter: parent.horizontalCenter
+              width: Math.min(parent.width - Style.space(24), copyQueryLabel.implicitWidth + Style.space(24))
+              height: Style.space(32)
+              radius: Math.max(6, root.cornerRadius - 2)
+              color: copyQueryMouse.containsMouse ? Util.alpha(root.selectedText, 0.22) : root.selectedBackground
+              border.width: Style.normalBorderWidth
+              border.color: Util.alpha(root.selectedText, copyQueryMouse.containsMouse ? 0.75 : 0.45)
+
+              Text {
+                id: copyQueryLabel
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Style.space(16))
+                textFormat: Text.PlainText
+                text: "↵ Press Enter to copy “" + root.filterText + "”"
+                color: root.selectedText
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.bodySmall
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+              }
+
+              MouseArea {
+                id: copyQueryMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: function(mouse) {
+                  root.copySearchQuery(!!(mouse && (mouse.modifiers & Qt.ShiftModifier)))
+                }
+              }
             }
           }
         }
@@ -2784,7 +2879,7 @@ Item {
         anchors.topMargin: root.contentMargin + root.headerHeight + Style.space(6)
         anchors.rightMargin: root.contentMargin
         z: 18
-        width: Style.space(320)
+        width: Math.min(Style.space(320), parent.width - root.contentMargin * 2)
         height: qsCol.implicitHeight + Style.space(28)
         radius: root.cornerRadius
         color: root.background

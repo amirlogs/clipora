@@ -36,6 +36,18 @@ if [[ $CHECK_LANGS == "true" ]]; then
   exit 0
 fi
 
+if [[ "$LANGS" == "auto" ]]; then
+  AUTO_LANGS=$(grep -vx 'osd' <<<"$INSTALLED_LANGS" | paste -sd+ -)
+  if [[ -z "$AUTO_LANGS" ]]; then
+    AUTO_LANGS="$INSTALLED_LANGS"
+  fi
+  if [[ -z "$AUTO_LANGS" ]]; then
+    echo "No OCR language data installed" >&2
+    exit 11
+  fi
+  LANGS="$AUTO_LANGS"
+fi
+
 # Verify every requested language pack (e.g. "eng") is installed.
 IFS='+' read -ra REQ_LANGS <<< "$LANGS"
 MISSING=()
