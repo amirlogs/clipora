@@ -43,12 +43,14 @@ test("install.sh --frontend=gnome completes and prints logout/login guidance", (
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "clipora-test-"))
   try {
     const env = { ...process.env, HOME: tmpHome, XDG_CURRENT_DESKTOP: "ubuntu:GNOME" }
-    const out = execFileSync("bash", [installScript, "--frontend=gnome"], { env }).toString()
-    assert.match(out, /GNOME extension files installed successfully\./)
-    assert.match(out, /GNOME Shell on Wayland does not automatically discover/)
+    const out = execFileSync("bash", [installScript, "--frontend=gnome", "--no-start"], { env }).toString()
+    assert.match(out, /Clipora GNOME installation complete!/)
+    assert.match(out, /GNOME Shell only discovers new\/updated extensions on session startup\./)
     assert.match(out, /gnome-extensions enable clipora@amirlogs\.github\.io/)
     assert.match(out, /gnome-extensions info clipora@amirlogs\.github\.io/)
     assert.ok(fs.existsSync(path.join(tmpHome, ".local/share/gnome-shell/extensions/clipora@amirlogs.github.io/metadata.json")))
+    assert.ok(fs.existsSync(path.join(tmpHome, ".local/share/applications/clipora.desktop")))
+    assert.ok(fs.existsSync(path.join(tmpHome, ".config/autostart/clipora.desktop")))
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true })
   }

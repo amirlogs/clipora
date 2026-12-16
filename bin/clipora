@@ -14,6 +14,37 @@ if [[ -z "${XDG_RUNTIME_DIR:-}" ]]; then
   export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 fi
 
+# 0. GNOME Desktop Mode (uses PyQt6 QML host + GNOME Shell extension bridge)
+GNOME_QT_SCRIPT="$SCRIPT_DIR/gnome-qt/clipora_qt.py"
+if [[ "${XDG_CURRENT_DESKTOP:-}" =~ [Gg][Nn][Oo][Mm][Ee]|[Mm][Uu][Tt][Tt][Ee][Rr] ]] && [[ -f "$GNOME_QT_SCRIPT" ]] && command -v python3 >/dev/null 2>&1; then
+  if [[ "$ACTION" != "install-shortcut" ]]; then
+    case "$ACTION" in
+      --daemon|daemon)
+        exec python3 "$GNOME_QT_SCRIPT" --daemon
+        ;;
+      status)
+        python3 "$GNOME_QT_SCRIPT" status 2>/dev/null || echo "closed"
+        exit 0
+        ;;
+      toggle|open|close|settings|open-settings|ocr|open-ocr)
+        exec python3 "$GNOME_QT_SCRIPT" "$ACTION"
+        ;;
+      kill|stop)
+        pkill -f "[c]lipora_qt.py" 2>/dev/null || true
+        exit 0
+        ;;
+      -v|--version)
+        echo "Clipora (GNOME Qt6/QML host)"
+        exit 0
+        ;;
+      -h|--help)
+        echo "Usage: clipora [toggle|open|close|status|settings|ocr|open-ocr|kill|--daemon|-v]"
+        exit 0
+        ;;
+    esac
+  fi
+fi
+
 # 1. Verify quickshell runtime is available
 if ! command -v quickshell >/dev/null 2>&1; then
   echo "Error: 'quickshell' is not installed or not in PATH." >&2

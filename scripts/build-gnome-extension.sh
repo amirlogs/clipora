@@ -3,18 +3,21 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EXT_DIR="$SCRIPT_DIR/gnome-extension/clipora@amirlogs.github.io"
-CORE_DIR="$EXT_DIR/core"
+EXT_CORE="$EXT_DIR/core"
 
-echo "==> Building GNOME Shell extension shared modules..."
-mkdir -p "$CORE_DIR"
+echo "==> Building GNOME shared ESM modules..."
+mkdir -p "$EXT_CORE"
 
-# 1. Transform ClipboardHistory.js into ESM module
-cat "$SCRIPT_DIR/ClipboardHistory.js" > "$CORE_DIR/ClipboardHistory.js"
-cat <<'EOF' >> "$CORE_DIR/ClipboardHistory.js"
+build_esm_module() {
+  local src="$1"
+  local name="$2"
+  local exports_block="$3"
 
-// ESM Exports for GNOME Shell 45+
-export {
-  SCHEMA_VERSION,
+  cat "$SCRIPT_DIR/$src" > "$EXT_CORE/$name"
+  printf '\n// ESM Exports for GJS / GNOME 45+\nexport {\n%s\n};\n' "$exports_block" >> "$EXT_CORE/$name"
+}
+
+build_esm_module "ClipboardHistory.js" "ClipboardHistory.js" "  SCHEMA_VERSION,
   normalizeEntry,
   entryKey,
   parseHistory,
@@ -40,27 +43,69 @@ export {
   pruneByAge,
   countOlderThanHours,
   pruneBeforeDate,
-  pruneInRange
-};
-EOF
+  pruneInRange"
 
-# 2. Transform SettingsStore.js into ESM module
-cat "$SCRIPT_DIR/SettingsStore.js" > "$CORE_DIR/SettingsStore.js"
-cat <<'EOF' >> "$CORE_DIR/SettingsStore.js"
-
-// ESM Exports for GNOME Shell 45+
-export {
-  defaultSettings,
+build_esm_module "SettingsStore.js" "SettingsStore.js" "  defaultSettings,
   parseSettings,
   serializeSettings,
-  matchesSettingSearch
-};
-EOF
+  resetCategory,
+  matchesSettingSearch"
 
-# 3. Compile schemas if present
+build_esm_module "EditorEngine.js" "EditorEngine.js" "  createState,
+  hasSelection,
+  selectionRange,
+  selectedText,
+  cursorLineCol,
+  commitTransaction,
+  setCursor,
+  setSelection,
+  moveLeft,
+  moveRight,
+  moveWordLeft,
+  moveWordRight,
+  moveLineStart,
+  moveLineEnd,
+  moveUp,
+  moveDown,
+  moveDocStart,
+  moveDocEnd,
+  selectAll,
+  insertText,
+  deleteBackward,
+  deleteForward,
+  canUndo,
+  canRedo,
+  undo,
+  redo,
+  findMatches,
+  setSearch,
+  nextMatch"
+
+build_esm_module "VimEngine.js" "VimEngine.js" "  createVimState,
+  resetVimState,
+  handleKey"
+
+build_esm_module "Keybindings.js" "Keybindings.js" "  defaultConfig,
+  normalizeCombo,
+  parseConfig,
+  serializeConfig,
+  matchAction,
+  detectConflicts,
+  setBinding,
+  qtEventToCombo"
+
+build_esm_module "ThemeDefinitions.js" "ThemeDefinitions.js" "  PALETTES,
+  ACCENTS,
+  THEME_OPTIONS,
+  ACCENT_OPTIONS,
+  resolvePalette,
+  resolveAccent,
+  resolveColors"
+
+# Compile schemas if present
 if [[ -d "$EXT_DIR/schemas" ]] && command -v glib-compile-schemas >/dev/null 2>&1; then
   echo "==> Compiling GSettings schemas..."
   glib-compile-schemas "$EXT_DIR/schemas"
 fi
 
-echo "==> GNOME Shell extension build complete in: $EXT_DIR"
+echo "==> GNOME shared ESM modules and extension build complete."

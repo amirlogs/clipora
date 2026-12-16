@@ -26,10 +26,17 @@ test("GNOME extension build exports valid ES modules for ClipboardHistory and Se
   const settingsEsm = await import(`file://${path.join(extCore, "SettingsStore.js")}`)
   assert.equal(typeof settingsEsm.defaultSettings, "function")
   assert.equal(typeof settingsEsm.parseSettings, "function")
+  assert.equal(typeof settingsEsm.resetCategory, "function")
 
   const def = settingsEsm.defaultSettings()
   assert.equal(def.general.defaultTab, "all")
   assert.equal(def.clipboard.historyLimit, 500)
+  assert.equal(def.appearance.theme, "oled")
+
+  for (const modName of ["EditorEngine.js", "VimEngine.js", "Keybindings.js", "ThemeDefinitions.js"]) {
+    const mod = await import(`file://${path.join(extCore, modName)}`)
+    assert.ok(Object.keys(mod).length > 0, `${modName} exports ESM symbols`)
+  }
 })
 
 test("GNOME extension prefs.js uses Gtk.Adjustment and imports Gtk", () => {
@@ -40,15 +47,14 @@ test("GNOME extension prefs.js uses Gtk.Adjustment and imports Gtk", () => {
   assert.ok(!content.includes("Adw.Adjustment"), "prefs.js does not use non-existent Adw.Adjustment")
 })
 
-test("GNOME extension metadata supports GNOME 45-48 and extension.js passes query to displayRows", () => {
+test("GNOME extension metadata supports GNOME 45-48 and PyQt6 QML host exists", () => {
   const extDir = path.join(__dirname, "../gnome-extension/clipora@amirlogs.github.io")
   const metadata = JSON.parse(fs.readFileSync(path.join(extDir, "metadata.json"), "utf8"))
   for (const ver of ["45", "46", "47", "48"]) {
     assert.ok(metadata["shell-version"].includes(ver), `metadata.json includes GNOME ${ver}`)
   }
 
-  const extSource = fs.readFileSync(path.join(extDir, "extension.js"), "utf8")
-  assert.ok(!extSource.includes("displayRows(this._extension.history, 'all', 'all', query)"), "does not pass 'all' as search query")
-  assert.ok(!extSource.includes("row.displayClean"), "does not reference non-existent row.displayClean")
-  assert.match(extSource, /shouldCloseOnCopy\(\)/, "respects close-on-copy setting")
+  const qtHost = path.join(__dirname, "../gnome-qt/clipora_qt.py")
+  assert.ok(fs.existsSync(qtHost), "gnome-qt/clipora_qt.py exists")
+  assert.ok(fs.existsSync(path.join(__dirname, "../gnome-qt/qml/Quickshell/Quickshell.qml")), "Quickshell QML shim exists")
 })

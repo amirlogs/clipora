@@ -9,8 +9,31 @@ WITH_SHORTCUT=false
 WITH_OCR=false
 SKIP_OCR=false
 NO_START=false
+AUTO_YES=false
 VERSION="latest"
 FRONTEND="auto"
+
+if [[ -t 1 ]]; then
+  C_BOLD=$'\033[1m'
+  C_DIM=$'\033[2m'
+  C_CYAN=$'\033[36m'
+  C_GREEN=$'\033[32m'
+  C_YELLOW=$'\033[33m'
+  C_RED=$'\033[31m'
+  C_RESET=$'\033[0m'
+else
+  C_BOLD="" C_DIM="" C_CYAN="" C_GREEN="" C_YELLOW="" C_RED="" C_RESET=""
+fi
+
+ui_banner() {
+  echo ""
+  echo "${C_CYAN}${C_BOLD}  Clipora Installer${C_RESET}"
+  echo "${C_DIM}  ────────────────────────────────────────────────────────────${C_RESET}"
+}
+ui_step() { echo "${C_CYAN}${C_BOLD}==>${C_RESET} $1"; }
+ui_ok()   { echo "${C_GREEN}[OK]${C_RESET}   $1"; }
+ui_warn() { echo "${C_YELLOW}[WARN]${C_RESET} $1" >&2; }
+ui_info() { echo "${C_DIM}[INFO]${C_RESET} $1"; }
 
 detect_frontend() {
   local forced="${1:-auto}"
@@ -46,6 +69,7 @@ while (( $# > 0 )); do
     --with-ocr) WITH_OCR=true; shift ;;
     --skip-ocr) SKIP_OCR=true; shift ;;
     --no-start) NO_START=true; shift ;;
+    -y|--yes) AUTO_YES=true; shift ;;
     --version) VERSION="${2:-latest}"; shift 2 ;;
     --frontend) FRONTEND="${2:-auto}"; shift 2 ;;
     --frontend=*) FRONTEND="${1#*=}"; shift ;;
@@ -54,22 +78,14 @@ while (( $# > 0 )); do
 Usage: install.sh [OPTIONS]
 
 Options:
-<<<<<<< HEAD
   --frontend <auto|quickshell|gnome>  Select frontend (default: auto)
   --from-release                      Download and install latest GitHub release archive
   --version <tag>                     Install a specific release tag (default: latest)
   --with-shortcut                     Optionally configure Super + V in COSMIC shortcuts
-  --no-start                          Do not start daemon after install (quickshell only)
+  --with-ocr                          Install optional Screen OCR tools
+  --skip-ocr                          Skip installing optional Screen OCR tools without prompting
+  --no-start                          Do not start/restart the background daemon after install
   -h, --help                          Show this help message
-=======
-  --from-release    Download and install the latest GitHub release archive
-  --version <tag>   Install a specific release tag (default: latest)
-  --with-shortcut   Optionally configure Super + V in COSMIC custom shortcuts
-  --with-ocr        Install optional Screen OCR tools (tesseract, grim, slurp)
-  --skip-ocr        Skip installing optional Screen OCR tools without prompting
-  --no-start        Do not start/restart the background daemon after install
-  -h, --help        Show this help message
->>>>>>> main
 EOF
       exit 0
       ;;
@@ -82,82 +98,8 @@ done
 
 SELECTED_FRONTEND="$(detect_frontend "$FRONTEND" "${XDG_CURRENT_DESKTOP:-}")"
 CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Wayland}"
-<<<<<<< HEAD
-echo "==> Installing Clipora for $CURRENT_DESKTOP (Frontend: $SELECTED_FRONTEND)..."
-=======
-echo "==> Installing Clipora for $CURRENT_DESKTOP..."
-
-# Verify Wayland environment
-if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
-  echo "Warning: WAYLAND_DISPLAY is not set. Clipora is built for Wayland compositors." >&2
-fi
-
-if [[ "$CURRENT_DESKTOP" =~ GNOME|Mutter ]]; then
-  echo "Notice: GNOME / Mutter does not support the wlr-layer-shell protocol by default." >&2
-  echo "        Clipora requires a layer-shell extension (such as gnome-shell-extension-wlr-layer-shell) on GNOME." >&2
-fi
-
-# Check required dependencies
-MISSING_REQ=()
-if ! command -v quickshell >/dev/null 2>&1; then
-  MISSING_REQ+=("quickshell  (Wayland UI runtime - https://quickshell.outfoxxed.me/)")
-fi
-if ! command -v wl-paste >/dev/null 2>&1 || ! command -v wl-copy >/dev/null 2>&1; then
-  MISSING_REQ+=("wl-clipboard (Wayland clipboard utilities: wl-paste, wl-copy)")
-fi
-if ! command -v jq >/dev/null 2>&1; then
-  MISSING_REQ+=("jq           (Command-line JSON processor)")
-fi
-
-if (( ${#MISSING_REQ[@]} > 0 )); then
-  echo "" >&2
-  echo "Error: Missing required dependencies:" >&2
-  for dep in "${MISSING_REQ[@]}"; do
-    echo "  - $dep" >&2
-  done
-  echo "" >&2
-  echo "Please install the missing tools using your system package manager and re-run install.sh." >&2
-  echo "See README.md for distro-specific installation commands." >&2
-  exit 1
-fi
-
-# Inform about optional dependencies
-if ! command -v wtype >/dev/null 2>&1; then
-  echo "Notice: 'wtype' is not installed. Direct auto-pasting on Enter will be disabled (copying to clipboard works; paste with Ctrl+V)." >&2
-fi
-
-install_optional_ocr() {
-  if command -v dnf >/dev/null 2>&1; then
-    echo "==> Installing optional OCR packages via dnf..."
-    sudo dnf install -y tesseract tesseract-langpack-eng grim slurp || return 1
-  elif command -v pacman >/dev/null 2>&1; then
-    echo "==> Installing optional OCR packages via pacman..."
-    sudo pacman -S --needed --noconfirm tesseract tesseract-data-eng grim slurp || return 1
-  elif command -v apt-get >/dev/null 2>&1; then
-    echo "==> Installing optional OCR packages via apt-get..."
-    sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng grim slurp || return 1
-  else
-    return 1
-  fi
-}
-
-if ! command -v tesseract >/dev/null 2>&1 || ! command -v grim >/dev/null 2>&1 || ! command -v slurp >/dev/null 2>&1; then
-  if [[ "$SKIP_OCR" == "true" ]]; then
-    echo "Notice: Skipping optional Screen OCR tools (tesseract, grim, slurp)." >&2
-  elif [[ "$WITH_OCR" == "true" ]]; then
-    install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
-  elif [[ -t 0 ]]; then
-    read -r -p "==> Install optional Screen OCR tools (tesseract, grim, slurp)? [y/N] " ocr_reply || true
-    if [[ "$ocr_reply" =~ ^[Yy]$ ]]; then
-      install_optional_ocr || echo "Warning: Could not install OCR tools; screen-region OCR will remain disabled." >&2
-    else
-      echo "Notice: Skipping optional Screen OCR tools. Screen-region OCR will be unavailable until installed." >&2
-    fi
-  else
-    echo "Notice: 'tesseract', 'grim', or 'slurp' not installed (pass --with-ocr to install). Screen-region OCR will be unavailable until installed." >&2
-  fi
-fi
->>>>>>> main
+ui_banner
+ui_info "Desktop: $CURRENT_DESKTOP | Frontend: $SELECTED_FRONTEND"
 
 # Detect whether we are running from an existing local checkout
 SCRIPT_SOURCE="${BASH_SOURCE[0]:-}"
@@ -212,11 +154,70 @@ fi
 # GNOME Shell Extension Installation Path
 # ==============================================================================
 if [[ "$SELECTED_FRONTEND" == "gnome" ]]; then
-  echo "==> Setting up Clipora GNOME Shell extension..."
-  
-  # Ensure shared modules are built
+  ui_step "[1/4] Checking Qt6 QML dependencies for GNOME..."
+
+  check_gnome_qt_deps() {
+    command -v python3 >/dev/null 2>&1 || return 1
+    python3 -c "
+import sys
+from PyQt6.QtWidgets import QApplication
+from PyQt6.QtQml import QQmlApplicationEngine
+app = QApplication(sys.argv)
+eng = QQmlApplicationEngine()
+for i, mod in enumerate([
+    'import QtQuick; import QtQuick.Window; Window { visible: false }',
+    'import QtQuick; import QtQuick.Shapes; Shape {}',
+    'import QtQuick; import QtQml.WorkerScript; WorkerScript {}',
+    'import QtQuick; import Qt.labs.platform as P; P.SystemTrayIcon {}',
+], start=1):
+    eng.loadData(mod.encode())
+    if len(eng.rootObjects()) != i:
+        sys.exit(1)
+" >/dev/null 2>&1
+  }
+
+  install_gnome_qt_deps() {
+    if command -v apt-get >/dev/null 2>&1; then
+      ui_step "Installing PyQt6 & Qt6 QML modules via apt-get..."
+      sudo apt-get update && sudo apt-get install -y \
+        python3-pyqt6 python3-pyqt6.qtquick \
+        qml6-module-qtquick qml6-module-qtquick-controls \
+        qml6-module-qtquick-layouts qml6-module-qtquick-window \
+        qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
+        qml6-module-qtqml-models qml6-module-qt-labs-platform
+    elif command -v dnf >/dev/null 2>&1; then
+      ui_step "Installing PyQt6 & Qt6 QML modules via dnf..."
+      sudo dnf install -y python3-pyqt6 qt6-qtdeclarative qt6-qt5compat
+    elif command -v pacman >/dev/null 2>&1; then
+      ui_step "Installing PyQt6 & Qt6 QML modules via pacman..."
+      sudo pacman -S --needed --noconfirm python-pyqt6 qt6-declarative
+    else
+      return 1
+    fi
+  }
+
+  QT_READY=false
+  if check_gnome_qt_deps; then
+    QT_READY=true
+    ui_ok "PyQt6 & Qt6 QML runtime modules detected."
+  else
+    if [[ "$AUTO_YES" == "true" ]]; then
+      install_gnome_qt_deps && check_gnome_qt_deps && QT_READY=true || true
+    elif [[ -t 0 ]]; then
+      read -r -p "Install required PyQt6 / Qt6 QML runtime packages now? [Y/n] " qt_reply || true
+      if [[ -z "$qt_reply" || "$qt_reply" =~ ^[Yy]$ ]]; then
+        install_gnome_qt_deps && check_gnome_qt_deps && QT_READY=true || true
+      fi
+    fi
+    if [[ "$QT_READY" != "true" ]]; then
+      ui_warn "PyQt6 QtQuick QML modules are missing. Install them before launching Clipora:"
+      echo "  Ubuntu/Debian/Kali: sudo apt-get install -y python3-pyqt6 python3-pyqt6.qtquick qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-shapes qml6-module-qtqml-workerscript qml6-module-qtqml-models qml6-module-qt-labs-platform" >&2
+    fi
+  fi
+
+  ui_step "[2/4] Setting up Clipora GNOME Shell bridge extension..."
   if [[ -x "$INSTALL_DIR/scripts/build-gnome-extension.sh" ]]; then
-    "$INSTALL_DIR/scripts/build-gnome-extension.sh" 2>/dev/null || true
+    "$INSTALL_DIR/scripts/build-gnome-extension.sh" >/dev/null 2>&1 || true
   fi
 
   mkdir -p "$(dirname "$GNOME_EXT_DIR")"
@@ -226,33 +227,71 @@ if [[ "$SELECTED_FRONTEND" == "gnome" ]]; then
   if command -v glib-compile-schemas >/dev/null 2>&1; then
     glib-compile-schemas "$GNOME_EXT_DIR/schemas" 2>/dev/null || true
   fi
-
   if command -v gnome-extensions >/dev/null 2>&1; then
     gnome-extensions enable clipora@amirlogs.github.io 2>/dev/null || true
   fi
+  ui_ok "GNOME Shell extension installed to $GNOME_EXT_DIR"
 
-  # Also install clipora CLI binary for convenience
+  ui_step "[3/4] Installing Clipora QML UI, host, icons, and launcher..."
+  mkdir -p "$RELEASE_INSTALL_DIR"
+  rm -rf "$RELEASE_INSTALL_DIR/gnome-qt" "$RELEASE_INSTALL_DIR/Ui" "$RELEASE_INSTALL_DIR/qs" "$RELEASE_INSTALL_DIR/Commons" "$RELEASE_INSTALL_DIR/i18n" "$RELEASE_INSTALL_DIR/assets"
+  cp "$INSTALL_DIR/"*.qml "$INSTALL_DIR/"*.js "$RELEASE_INSTALL_DIR/" 2>/dev/null || true
+  cp -r "$INSTALL_DIR/gnome-qt" "$RELEASE_INSTALL_DIR/gnome-qt"
+  cp -r "$INSTALL_DIR/Ui" "$INSTALL_DIR/qs" "$INSTALL_DIR/Commons" "$INSTALL_DIR/i18n" "$INSTALL_DIR/assets" "$RELEASE_INSTALL_DIR/" 2>/dev/null || true
+  mkdir -p "$RELEASE_INSTALL_DIR/bin"
+  cp -r "$INSTALL_DIR/bin/." "$RELEASE_INSTALL_DIR/bin/"
+  chmod +x "$RELEASE_INSTALL_DIR/bin/clipora" "$RELEASE_INSTALL_DIR/bin/clipora-"* 2>/dev/null || true
+  chmod +x "$RELEASE_INSTALL_DIR/gnome-qt/clipora_qt.py" 2>/dev/null || true
+
   mkdir -p "$HOME/.local/bin"
-  chmod +x "$INSTALL_DIR/bin/clipora" "$INSTALL_DIR/bin/clipora-"* 2>/dev/null || true
-  ln -sf "$INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
+  ln -sf "$RELEASE_INSTALL_DIR/bin/clipora" "$HOME/.local/bin/clipora"
+
+  # Desktop application launcher (shows Clipora in GNOME App Launcher)
+  mkdir -p "$HOME/.local/share/applications"
+  sed "s|^Exec=clipora toggle|Exec=$HOME/.local/bin/clipora toggle|" \
+    "$INSTALL_DIR/assets/clipora.desktop" > "$HOME/.local/share/applications/clipora.desktop"
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
+  fi
+
+  # Application icons
+  if [[ -d "$INSTALL_DIR/assets/icons/hicolor" ]]; then
+    mkdir -p "$HOME/.local/share/icons"
+    cp -r "$INSTALL_DIR/assets/icons/hicolor" "$HOME/.local/share/icons/"
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+      gtk-update-icon-cache -q -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
+    fi
+  fi
+
+  # Autostart entry (starts Clipora daemon automatically on login)
+  mkdir -p "$HOME/.config/autostart"
+  sed "s|^Exec=clipora --daemon|Exec=$HOME/.local/bin/clipora --daemon|" \
+    "$INSTALL_DIR/assets/clipora-autostart.desktop" > "$HOME/.config/autostart/clipora.desktop"
+  ui_ok "App launcher, icons, and autostart configured."
+
+  ui_step "[4/4] Starting Clipora background service..."
+  if [[ "$NO_START" != "true" && "$QT_READY" == "true" && ( -n "${WAYLAND_DISPLAY:-}" || -n "${DISPLAY:-}" ) ]]; then
+    "$HOME/.local/bin/clipora" kill >/dev/null 2>&1 || true
+    setsid "$HOME/.local/bin/clipora" --daemon >/dev/null 2>&1 </dev/null &
+    ui_ok "Clipora daemon started in background."
+  else
+    ui_info "Daemon startup skipped (pass 'clipora --daemon' or log back in to start automatically)."
+  fi
 
   echo ""
-  echo "======================================================================"
-  echo "GNOME extension files installed successfully."
+  echo "${C_GREEN}${C_BOLD}  Clipora GNOME installation complete!${C_RESET}"
+  echo "${C_DIM}  ────────────────────────────────────────────────────────────${C_RESET}"
+  echo "  ${C_BOLD}IMPORTANT (GNOME Wayland):${C_RESET}"
+  echo "  GNOME Shell only discovers new/updated extensions on session startup."
   echo ""
-  echo "IMPORTANT:"
-  echo "GNOME Shell on Wayland does not automatically discover"
-  echo "newly installed extensions in the current session."
-  echo ""
-  echo "Next steps:"
-  echo "1. Save your work."
-  echo "2. Log out and log back in."
-  echo "3. Run:"
-  echo "   gnome-extensions enable clipora@amirlogs.github.io"
-  echo "4. Verify:"
-  echo "   gnome-extensions info clipora@amirlogs.github.io"
-  echo "5. Press Super+V to open Clipora."
-  echo "======================================================================"
+  echo "  Next steps:"
+  echo "  1. Save your work and ${C_BOLD}log out and log back in${C_RESET}."
+  echo "  2. Enable the extension:"
+  echo "     ${C_CYAN}gnome-extensions enable clipora@amirlogs.github.io${C_RESET}"
+  echo "  3. Verify:"
+  echo "     ${C_CYAN}gnome-extensions info clipora@amirlogs.github.io${C_RESET}"
+  echo "  4. Press ${C_BOLD}Super+V${C_RESET} (or launch ${C_BOLD}Clipora${C_RESET} from the App Launcher)."
+  echo "${C_DIM}  ────────────────────────────────────────────────────────────${C_RESET}"
   exit 0
 fi
 

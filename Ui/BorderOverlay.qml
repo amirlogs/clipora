@@ -25,7 +25,11 @@ Item {
 
   Shape {
     anchors.fill: parent
-    preferredRendererType: Shape.CurveRenderer
+    Component.onCompleted: {
+      if ("preferredRendererType" in this && typeof Shape.CurveRenderer !== "undefined") {
+        preferredRendererType = Shape.CurveRenderer
+      }
+    }
 
     ShapePath {
       fillRule: ShapePath.WindingFill

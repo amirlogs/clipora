@@ -647,7 +647,7 @@ if (typeof module !== "undefined") {
   }
 }
 
-// ESM Exports for GNOME Shell 45+
+// ESM Exports for GJS / GNOME 45+
 export {
   SCHEMA_VERSION,
   normalizeEntry,

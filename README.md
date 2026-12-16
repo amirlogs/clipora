@@ -45,8 +45,8 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 | Status | Compositor | Notes |
 |--------|------------|-------|
 | **Tested** | COSMIC (`cosmic-comp`) on Fedora | Full support for overlay, auto-paste, and shortcuts |
+| **Supported** | GNOME / Mutter (45–48) on Ubuntu, Kali, Debian, Fedora, Arch | Uses GNOME Shell DBus bridge + PyQt6 QML host for the full UI, Vim editor, auto-paste, and OCR |
 | **Community / Untested** | Sway, Hyprland, Wayfire, River | Requires `zwlr_layer_shell_v1` and `zwp_virtual_keyboard_manager_v1` |
-| **Not supported** | GNOME / Mutter | Mutter lacks layer-shell and virtual-keyboard protocols by default |
 
 ### Dependencies
 
@@ -61,7 +61,45 @@ Most clipboard managers only store history. Clipora lets you **find, edit, and r
 
 ---
 
-## Installation (Fedora + COSMIC Desktop)
+## Installation
+
+### Option A: Ubuntu / Kali Linux / Debian (GNOME 45–48 via `apt`)
+
+1. **Install Qt6 QML dependencies via `apt`**:
+   ```bash
+   sudo apt-get update && sudo apt-get install -y \
+     python3-pyqt6 python3-pyqt6.qtquick \
+     qml6-module-qtquick qml6-module-qtquick-controls \
+     qml6-module-qtquick-layouts qml6-module-qtquick-window \
+     qml6-module-qtquick-shapes qml6-module-qtqml-workerscript \
+     qml6-module-qtqml-models qml6-module-qt-labs-platform
+   ```
+   Optional offline Screen OCR:
+   ```bash
+   sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+   ```
+
+2. **Install Clipora**:
+   ```bash
+   git clone -b feat/gnome-extension https://github.com/amirlogs/clipora.git
+   cd clipora
+   ./scripts/install.sh
+   ```
+   The installer auto-detects GNOME, installs the GNOME Shell bridge extension, installs the full QML UI + desktop launcher + icons + autostart daemon, and starts Clipora in the background.
+
+3. **Activate the GNOME Shell extension**:
+   - **Log out and log back in** (GNOME Shell on Wayland only discovers new/updated extensions on session startup).
+   - Enable and verify:
+     ```bash
+     gnome-extensions enable clipora@amirlogs.github.io
+     gnome-extensions info clipora@amirlogs.github.io
+     ```
+   - Press `Super+V` (or open **Clipora** from the GNOME App Launcher / top bar indicator).
+   - **Kali Linux / stock GNOME note**: Stock GNOME binds `Super+V` to the Notification List (`toggle-message-tray`). Open `gnome-extensions prefs clipora@amirlogs.github.io` to either move Notifications to `Super+M` or rebind Clipora to `Alt+V` in one click.
+
+---
+
+### Option B: Fedora + COSMIC Desktop (Quickshell)
 
 ### 1. Install Dependencies
 
@@ -210,9 +248,9 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 
 | Problem | Fix |
 |---|---|
-| `exec: quickshell: not found` | `quickshell` is required. Install it via your package manager (Copr on Fedora, AUR on Arch, or Nix). |
+| `exec: quickshell: not found` | On COSMIC/Sway/Hyprland, `quickshell` is required (Copr on Fedora, AUR on Arch, or Nix). On GNOME, run `./scripts/install.sh --frontend=gnome`. |
 | `clipora: command not found` | Ensure `~/.local/bin` is in your `PATH` by adding `export PATH="$HOME/.local/bin:$PATH"` to `~/.bashrc` or `~/.zshrc`. |
-| `Super+V` does nothing | Bind `clipora toggle` in your desktop settings or run `clipora install-shortcut`. |
+| `Super+V` does nothing | On COSMIC/Sway/Hyprland, run `clipora install-shortcut`. On GNOME, log out and back in after install, verify `gnome-extensions info clipora@amirlogs.github.io`, and check `gnome-extensions prefs clipora@amirlogs.github.io` for a `Super+V` notification-tray conflict. |
 | `Enter` doesn't paste into window | Your compositor may lack virtual keyboard support or `wtype` is missing. Press `Shift+Enter` then paste with `Ctrl+V`. |
 | OCR returns no text | Check that `tesseract`, `tesseract-langpack-eng`, `grim`, and `slurp` are installed. |
 | Daemon fails to start | Run `clipora --daemon` in your terminal to see real-time error logs and missing dependencies. |
@@ -222,10 +260,13 @@ bind = SUPER SHIFT, S, exec, clipora ocr
 ## How It Works
 
 ```
-wl-paste watcher ──▶ local history store ──▶ Quickshell UI (QML)
-                            ▲
-                            │
-              clipora CLI (toggle, ocr, ...)
+COSMIC / Sway / Hyprland:
+  wl-paste watcher ──▶ local history store ──▶ Quickshell UI (QML)
+
+GNOME (Ubuntu / Kali / Fedora / Arch):
+  GNOME Shell bridge (extension.js) ──▶ local history store ──▶ PyQt6 QML Host (original QML UI)
+         ▲                                                               │
+         └──────────────── DBus (Super+V, Paste, OCR Capture) ───────────┘
 ```
 
 Clipora uses lightweight native `wl-paste` watchers that record clipboard offers to the local JSON store without polling or background UI overhead. When invoked via global shortcut or CLI, Quickshell displays a high-performance Wayland layer-shell overlay centered on your active display.
