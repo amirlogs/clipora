@@ -11,10 +11,20 @@
       <summary>Maximum history entries</summary>
       <description>Maximum unpinned entries to retain in clipboard history</description>
     </key>
+    <key name="max-display-items" type="i">
+      <default>50</default>
+      <summary>Maximum displayed entries</summary>
+      <description>Maximum number of entries rendered in the popup list</description>
+    </key>
+    <key name="capture-images" type="b">
+      <default>true</default>
+      <summary>Capture copied images</summary>
+      <description>Save copied PNG images to Clipora clipboard history</description>
+    </key>
     <key name="auto-paste" type="b">
       <default>false</default>
-      <summary>Paste automatically on Enter</summary>
-      <description>Simulate paste keystrokes immediately upon selecting an entry</description>
+      <summary>Paste automatically on selection</summary>
+      <description>Simulate Ctrl+V keystrokes immediately after copying an entry</description>
     </key>
     <key name="close-on-copy" type="b">
       <default>true</default>

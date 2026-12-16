@@ -39,3 +39,16 @@ test("GNOME extension prefs.js uses Gtk.Adjustment and imports Gtk", () => {
   assert.match(content, /new\s+Gtk\.Adjustment/, "prefs.js uses Gtk.Adjustment")
   assert.ok(!content.includes("Adw.Adjustment"), "prefs.js does not use non-existent Adw.Adjustment")
 })
+
+test("GNOME extension metadata supports GNOME 45-48 and extension.js passes query to displayRows", () => {
+  const extDir = path.join(__dirname, "../gnome-extension/clipora@amirlogs.github.io")
+  const metadata = JSON.parse(fs.readFileSync(path.join(extDir, "metadata.json"), "utf8"))
+  for (const ver of ["45", "46", "47", "48"]) {
+    assert.ok(metadata["shell-version"].includes(ver), `metadata.json includes GNOME ${ver}`)
+  }
+
+  const extSource = fs.readFileSync(path.join(extDir, "extension.js"), "utf8")
+  assert.ok(!extSource.includes("displayRows(this._extension.history, 'all', 'all', query)"), "does not pass 'all' as search query")
+  assert.ok(!extSource.includes("row.displayClean"), "does not reference non-existent row.displayClean")
+  assert.match(extSource, /shouldCloseOnCopy\(\)/, "respects close-on-copy setting")
+})

@@ -3,7 +3,10 @@
   "name": "Clipora",
   "description": "Fast, keyboard-driven clipboard manager with fuzzy search and history management.",
   "shell-version": [
-    "46"
+    "45",
+    "46",
+    "47",
+    "48"
   ],
   "url": "https://github.com/amirlogs/clipora",
   "settings-schema": "org.gnome.shell.extensions.clipora"
